@@ -2,7 +2,6 @@
 
 import React, { useCallback, useRef, useState } from "react";
 import { motion } from "framer-motion";
-import * as htmlToImage from "html-to-image";
 import { HiShare } from "react-icons/hi";
 import { FaTwitter, FaInstagram, FaCoffee } from "react-icons/fa";
 import { IoRefresh, IoSparkles } from "react-icons/io5";
@@ -17,6 +16,7 @@ import SupportersModal from "../SupportersModal";
 import { BMC_TOKEN } from "@/lib/constants";
 import { BMCSupporterData, BMCSubscriptionData, Supporter } from "@/types/supporters";
 import { sendEvent } from "@/lib/analytics";
+import { exportNodeToPngBlob } from "@/utils/exportPng";
 
 interface ThankCardProps {
   drawData: ChatData;
@@ -54,15 +54,14 @@ const ThankCard: React.FC<ThankCardProps> = ({
     setIsExporting(true);
 
     try {
-      const blob = await htmlToImage.toBlob(exportPosterRef.current, {
+      const blob = await exportNodeToPngBlob(exportPosterRef.current, {
         pixelRatio: 3,
         width: 360,
         height: 540,
-        cacheBust: true,
         backgroundColor: activeTheme.bg,
       });
 
-      if (!blob) throw new Error("Could not generate summary PNG");
+      if (!blob) throw new Error("Could not generate summary image");
 
       const memberSlug = (drawData.members || ["chat"])
         .slice(0, 2)
@@ -86,7 +85,7 @@ const ThankCard: React.FC<ThankCardProps> = ({
         a.click();
         a.remove();
         URL.revokeObjectURL(url);
-        onNotify?.("Saved summary PNG");
+        onNotify?.("Saved summary");
       }
 
       sendEvent("summary_png_share", {
@@ -95,8 +94,8 @@ const ThankCard: React.FC<ThankCardProps> = ({
         is_group: drawData.group,
       });
     } catch (err) {
-      console.error("Error sharing summary PNG:", err);
-      onNotify?.("Could not export summary");
+      console.error("Error sharing summary:", err);
+      onNotify?.("Could not share summary");
     } finally {
       setIsExporting(false);
     }
@@ -233,7 +232,7 @@ const ThankCard: React.FC<ThankCardProps> = ({
                   className="py-3 px-4 rounded-full bg-white/10 hover:bg-white/16 border border-white/15 text-white font-semibold text-xs flex items-center justify-center gap-1.5 transition-colors cursor-pointer disabled:opacity-60"
                 >
                   <HiShare size={14} />
-                  {isExporting ? "..." : "PNG"}
+                  {isExporting ? "..." : "Share"}
                 </button>
               </div>
             ) : (
@@ -247,7 +246,7 @@ const ThankCard: React.FC<ThankCardProps> = ({
                   {isExporting ? (
                     <>
                       <div className="w-4 h-4 border-2 border-[#06060a] border-t-transparent rounded-full animate-spin" />
-                      Saving PNG...
+                      Preparing...
                     </>
                   ) : (
                     <>
@@ -313,14 +312,19 @@ const ThankCard: React.FC<ThankCardProps> = ({
         </div>
       </div>
 
-      {/* Off-Screen Full-Resolution 1080x1620 (360x540 @ 3x) Summary Export Node */}
+      {/* In-Viewport Hidden Full-Resolution (360x540 @ 3x = 1080x1620) Export Node
+          Kept inside viewport bounds (zero-size overflow clip) so iOS Safari decodes & paints all graphics */}
       <div
         aria-hidden="true"
         style={{
           position: "fixed",
-          left: "-9999px",
           top: 0,
+          left: 0,
+          width: 0,
+          height: 0,
+          overflow: "hidden",
           pointerEvents: "none",
+          zIndex: -1,
         }}
       >
         <div

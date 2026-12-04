@@ -20,6 +20,7 @@ export const FilmGrain: React.FC<FilmGrainProps> = ({
   return (
     <div
       aria-hidden="true"
+      data-no-export="true"
       className={`pointer-events-none select-none absolute inset-0 ${className}`}
       style={{
         backgroundImage: NOISE_SVG,

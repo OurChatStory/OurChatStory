@@ -440,7 +440,7 @@ export const IntroContent: React.FC<IntroContentProps> = ({
                 </div>
                 <div className="relative z-10 flex items-center justify-between text-[10px] font-mono text-white/80">
                   <span>13 CARDS</span>
-                  <span>SHARE PNG</span>
+                  <span>SHAREABLE</span>
                 </div>
                 <FilmGrain opacity={0.09} />
               </div>

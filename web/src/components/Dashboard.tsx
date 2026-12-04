@@ -11,9 +11,9 @@ import {
   IoPause,
   IoPlay,
   IoSparkles,
-  IoDownloadOutline,
+  IoShareOutline,
 } from "react-icons/io5";
-import * as htmlToImage from "html-to-image";
+import { exportNodeToPngBlob } from "@/utils/exportPng";
 
 import Welcome from "./charts/Welcome";
 import TotalChat from "./charts/TotalChat";
@@ -300,10 +300,9 @@ const Dashboard: React.FC<DashboardProps> = ({
       setIsPaused(true);
 
       try {
-        const blob = await htmlToImage.toBlob(activeCardRef.current, {
+        const blob = await exportNodeToPngBlob(activeCardRef.current, {
           pixelRatio: 2,
           backgroundColor: "#06060a",
-          cacheBust: true,
         });
         if (!blob) throw new Error("Failed to render card image");
 
@@ -325,7 +324,7 @@ const Dashboard: React.FC<DashboardProps> = ({
           a.click();
           a.remove();
           URL.revokeObjectURL(url);
-          triggerToast(`Saved ${currentSlide.label} PNG`);
+          triggerToast(`Saved ${currentSlide.label}`);
         }
 
         sendEvent("card_share", {
@@ -334,7 +333,7 @@ const Dashboard: React.FC<DashboardProps> = ({
         });
       } catch (err) {
         console.error("Card share error:", err);
-        triggerToast("Could not export PNG");
+        triggerToast("Could not share card");
       } finally {
         setIsSharingCard(false);
       }
@@ -385,8 +384,8 @@ const Dashboard: React.FC<DashboardProps> = ({
               disabled={isSharingCard}
               className="glass-panel rounded-full px-4 py-2 text-xs font-medium text-white/85 hover:text-white flex items-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50"
             >
-              <IoDownloadOutline size={14} className="text-white/80" />
-              {isSharingCard ? "Saving..." : "Save PNG"}
+              <IoShareOutline size={14} className="text-white/80" />
+              {isSharingCard ? "Preparing..." : "Share card"}
             </button>
           )}
           <button

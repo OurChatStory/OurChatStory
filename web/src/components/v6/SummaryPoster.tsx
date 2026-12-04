@@ -203,6 +203,8 @@ export const SummaryPoster: React.FC<SummaryPosterProps> = ({
         <img
           src="/assets/v6/chrome-bubbles.png"
           alt="3D chrome bubbles"
+          loading="eager"
+          decoding="sync"
           className={`object-contain flex-shrink-0 drop-shadow-[0_14px_22px_rgba(0,0,0,0.4)] ${
             compact ? "w-[88px] h-[88px]" : "w-[116px] h-[116px]"
           }`}
