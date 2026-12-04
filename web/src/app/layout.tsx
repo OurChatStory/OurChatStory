@@ -125,7 +125,7 @@ export const metadata: Metadata = {
     creator: "@ourchatstory",
     title: "WhatsApp Wrapped 2026 — Free Chat Insights & Story | OurChatStory",
     description:
-      "Turn your 2026 WhatsApp chats into 13 shareable story cards. Who texts first, busiest hours, friendship score, word cloud & more. 100% private, zero database.",
+      "Turn your 2026 WhatsApp chats into 16 shareable story cards. Reply speed, busiest day, who texts first, links & deleted texts, group awards, word cloud & more. 100% private.",
     images: [
       {
         url: "/og-whatsapp-wrapped-2026.png",
@@ -148,7 +148,7 @@ const jsonLd = {
       operatingSystem: "Any (Web, iOS, Android PWA)",
       browserRequirements: "Requires JavaScript. Works on Chrome, Safari, Firefox, Edge.",
       description:
-        "Free, open-source WhatsApp Wrapped generator that turns exported WhatsApp .zip and .txt chats into 13 shareable 2026 story cards and a Spotify-style summary PNG—with zero database and zero data retention.",
+        "Free, open-source WhatsApp Wrapped generator that turns exported WhatsApp .zip and .txt chats into 16 shareable 2026 story cards and a Spotify-style summary PNG—with zero database and zero data retention.",
       image: "https://ourchatstory.co/og-whatsapp-wrapped-2026.png",
       screenshot: "https://ourchatstory.co/og-whatsapp-wrapped-2026.png",
       offers: {
@@ -161,9 +161,12 @@ const jsonLd = {
         "Who texts first percentage (First Spark)",
         "24-hour thermal peak rhythm waveform",
         "Monthly activity arc and trend correlation",
+        "Biggest single day of the year with top clue words",
+        "Median reply speed duel and longest uninterrupted monologue",
         "Longest silence streak (Days of Static)",
         "Custom chat word cloud and top 5 emojis",
-        "1:1 bond chemistry score and relationship status",
+        "Links shared by platform (Instagram, YouTube, Spotify, TikTok) and deleted messages",
+        "1:1 bond chemistry score or Group Chat superlative awards",
         "Custom Chat Place card matched to your texting habits",
         "Spotify-style shareable summary PNG with switchable themes & individual story card PNGs",
         "100% private in-memory processing with zero database",
@@ -196,7 +199,7 @@ const jsonLd = {
           name: "How do I create my WhatsApp Wrapped 2026?",
           acceptedAnswer: {
             "@type": "Answer",
-            text: "Open any 1:1 or group chat in WhatsApp, export the chat choosing 'Without Media' (.zip on iOS or .txt/.zip on Android), and drop the file directly into OurChatStory.co to unwrap 13 interactive 2026 story cards.",
+            text: "Open any 1:1 or group chat in WhatsApp, export the chat choosing 'Without Media' (.zip on iOS or .txt/.zip on Android), and drop the file directly into OurChatStory.co to unwrap 16 interactive 2026 story cards.",
           },
         },
         {

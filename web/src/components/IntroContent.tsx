@@ -418,7 +418,7 @@ export const IntroContent: React.FC<IntroContentProps> = ({
 
             {/* Right Tilted Card — Bold Condensed Editorial Poster */}
             <div
-              onClick={() => onLaunchDemo(10)}
+              onClick={() => onLaunchDemo(13)}
               className="hidden sm:block absolute right-4 md:right-10 bottom-[-26px] w-[220px] md:w-[240px] h-[285px] md:h-[310px] rotate-[11deg] hover:rotate-[6deg] hover:-translate-y-4 transition-all duration-500 cursor-pointer z-10"
             >
               <div className="w-full h-full rounded-[26px] bg-[#0b0a14] border border-white/15 shadow-[0_24px_60px_rgba(0,0,0,0.75)] overflow-hidden relative flex flex-col justify-between p-5">
@@ -439,7 +439,7 @@ export const IntroContent: React.FC<IntroContentProps> = ({
                   UNWRAPPED.
                 </div>
                 <div className="relative z-10 flex items-center justify-between text-[10px] font-mono text-white/80">
-                  <span>13 CARDS</span>
+                  <span>16 CARDS</span>
                   <span>SHAREABLE</span>
                 </div>
                 <FilmGrain opacity={0.09} />
@@ -464,7 +464,7 @@ export const IntroContent: React.FC<IntroContentProps> = ({
           </div>
           <div className="flex flex-col sm:items-end gap-3">
             <p className="text-sm sm:text-base text-[#9194aa] max-w-md md:text-right">
-              13 story cards built from your actual chat history. Click any card to preview.
+              16 story cards built from your actual chat history. Click any card to preview.
             </p>
             <button
               type="button"
@@ -564,7 +564,7 @@ export const IntroContent: React.FC<IntroContentProps> = ({
 
           {/* Preview 4: 73 Days of Static (Ref 2 Card 4) */}
           <InteractiveTiltCard
-            onClick={() => onLaunchDemo(7)}
+            onClick={() => onLaunchDemo(9)}
             className="w-full aspect-[9/15] rounded-[26px] overflow-hidden relative cursor-pointer border border-white/12 shadow-2xl bg-[#0b1f25] flex flex-col items-center justify-between py-7 px-5 text-center"
           >
             {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -629,7 +629,7 @@ export const IntroContent: React.FC<IntroContentProps> = ({
 
           <button
             type="button"
-            onClick={() => onLaunchDemo(10)}
+            onClick={() => onLaunchDemo(13)}
             className="flex-shrink-0 bg-white text-[#06060a] font-semibold text-sm px-6 py-3 rounded-full hover:scale-[1.03] active:scale-[0.98] transition-transform cursor-pointer"
           >
             See Chemistry & Place

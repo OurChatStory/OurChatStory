@@ -49,6 +49,65 @@ export interface TopWord {
   count: number;
 }
 
+export interface ReplyTimeEntry {
+  member: string;
+  median_seconds: number;
+}
+
+export interface ReplyAndStyle {
+  reply_times: ReplyTimeEntry[];
+  double_texter?: {
+    member: string;
+    bursts: number;
+  } | null;
+  longest_monologue?: {
+    member: string;
+    count: number;
+  } | null;
+  words_per_message?: Array<{
+    member: string;
+    avg_words: number;
+  }>;
+}
+
+export interface PeakDayStory {
+  date: string | null;
+  count: number;
+  top_words: string[];
+  top_sender?: string | null;
+}
+
+export interface MediaAndRegrets {
+  total_links: number;
+  platforms?: {
+    instagram?: number;
+    youtube?: number;
+    tiktok?: number;
+    spotify?: number;
+    twitter?: number;
+  };
+  top_link_dealer?: {
+    member: string;
+    count: number;
+  } | null;
+  total_media: number;
+  top_media_sender?: {
+    member: string;
+    count: number;
+  } | null;
+  total_deleted: number;
+  top_deleter?: {
+    member: string;
+    count: number;
+  } | null;
+}
+
+export interface GroupAward {
+  role: string;
+  member: string;
+  stat: string;
+}
+
 export interface ChatData {
   group: boolean;
   members: string[];
@@ -78,6 +137,10 @@ export interface ChatData {
   call_stats?: CallStats;
   wordcloud?: string;
   top_words?: TopWord[];
+  reply_and_style?: ReplyAndStyle;
+  peak_day_story?: PeakDayStory;
+  media_and_regrets?: MediaAndRegrets;
+  group_awards?: GroupAward[];
   friendship_score?: number | null;
   friendship_type?: string | null;
   // eslint-disable-next-line @typescript-eslint/no-explicit-any

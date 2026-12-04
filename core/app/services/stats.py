@@ -76,6 +76,21 @@ def get_wrap(chats: str) -> dict:
         friendship_score = wc.get_friendship_score() if not is_group else None
         friendship_type = wc.get_friendship_type() if not is_group else None
 
+        reply_and_style = wc.get_reply_and_style()
+        peak_day_story = wc.get_peak_day_story()
+        media_and_regrets = wc.get_media_and_regrets()
+        group_awards = (
+            wc.get_group_awards(
+                no_of_messages_per_member,
+                texts_first,
+                texts_first_percent,
+                media_and_regrets,
+                reply_and_style,
+            )
+            if is_group
+            else []
+        )
+
         stats = {
             "group": is_group,
             "members": chat_members,
@@ -102,6 +117,10 @@ def get_wrap(chats: str) -> dict:
             "friendship_type": friendship_type,
             "wordcloud": wordcloud,
             "top_words": top_words,
+            "reply_and_style": reply_and_style,
+            "peak_day_story": peak_day_story,
+            "media_and_regrets": media_and_regrets,
+            "group_awards": group_awards,
         }
 
         if LOG == 1:

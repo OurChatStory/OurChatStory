@@ -68,6 +68,40 @@ export const sample: ChatData = {
   },
   friendship_score: 79,
   friendship_type: "Romantic Partners",
+  reply_and_style: {
+    reply_times: [
+      { member: "Courtney", median_seconds: 124 },
+      { member: "Shayne", median_seconds: 840 },
+    ],
+    double_texter: { member: "Shayne", bursts: 39 },
+    longest_monologue: { member: "Shayne", count: 14 },
+    words_per_message: [
+      { member: "Courtney", avg_words: 9.4 },
+      { member: "Shayne", avg_words: 4.8 },
+    ],
+  },
+  peak_day_story: {
+    date: "2026-01-31",
+    count: 140,
+    top_words: ["tonight", "friday", "dinner"],
+    top_sender: "Courtney",
+  },
+  media_and_regrets: {
+    total_links: 64,
+    platforms: {
+      instagram: 38,
+      youtube: 14,
+      spotify: 9,
+      tiktok: 3,
+      twitter: 0,
+    },
+    top_link_dealer: { member: "Shayne", count: 41 },
+    total_media: 72,
+    top_media_sender: { member: "Courtney", count: 44 },
+    total_deleted: 19,
+    top_deleter: { member: "Shayne", count: 13 },
+  },
+  group_awards: [],
   top_emojis: ["✨", "❤️", "😭", "😂", "😩"],
   top_words: [
     { word: "tonight", count: 48 },

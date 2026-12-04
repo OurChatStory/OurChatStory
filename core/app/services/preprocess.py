@@ -61,9 +61,25 @@ def extract_emojis(s: str) -> str:
     return "".join(c for c in s if c in emoji.EMOJI_DATA)
 
 
+def raw_message_extractor(chat: str) -> str:
+    y = chat.find(": ") + 2
+    if (y - 2) != -1:
+        return chat[y:]
+    return chat
+
+
 def parse_message(s: str, phone: str) -> list:
     time = time_extractor(s, phone)
     person_chat = chat_extractor(s, phone)
     person = person_extractor(person_chat)
     message = message_extractor(person_chat)
     return [time.lower(), person, message]
+
+
+def parse_message_with_raw(s: str, phone: str) -> list:
+    time = time_extractor(s, phone)
+    person_chat = chat_extractor(s, phone)
+    person = person_extractor(person_chat)
+    message = message_extractor(person_chat)
+    raw_message = raw_message_extractor(person_chat)
+    return [time.lower(), person, message, raw_message]

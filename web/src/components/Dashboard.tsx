@@ -20,13 +20,17 @@ import TotalChat from "./charts/TotalChat";
 import MostActive from "./charts/MostActive";
 import HourlyGraph from "./charts/HourlyGraph";
 import MonthlyGraph from "./charts/MonthlyGraph";
+import PeakDayStory from "./charts/PeakDayStory";
 import GridStats from "./charts/GridStats";
+import ReplyDuel from "./charts/ReplyDuel";
 import CountPie from "./charts/CountPie";
 import NoTalk from "./charts/NoTalk";
 import WordCloud from "./charts/WordCloud";
 import EmojiChart from "./charts/EmojiChart";
+import LinksAndRegrets from "./charts/LinksAndRegrets";
 import ChatPlace from "./charts/ChatPlace";
 import FriendshipStats from "./charts/FriendshipStats";
+import GroupAwards from "./charts/GroupAwards";
 import ThankCard from "./charts/ThankCard";
 import { ChatData } from "@/types/chat";
 import { sendEvent } from "@/lib/analytics";
@@ -119,14 +123,44 @@ const Dashboard: React.FC<DashboardProps> = ({
         durationMs: 13000,
         render: () => <MonthlyGraph drawData={chatData} />,
       },
-      {
-        id: "highlights",
-        label: "Highlights",
+    ];
+
+    if (chatData.peak_day_story?.date || chatData.most_active_date) {
+      list.push({
+        id: "peak-day",
+        label: "Biggest Day",
         ambient:
-          "radial-gradient(circle at 50% 45%, rgba(46,255,138,0.2), rgba(76,141,255,0.2) 50%, #06060a 80%)",
-        durationMs: 13000,
-        render: () => <GridStats drawData={chatData} />,
-      },
+          "radial-gradient(circle at 50% 45%, rgba(255,77,77,0.32), rgba(124,77,255,0.22) 52%, #06060a 82%)",
+        durationMs: 12000,
+        render: () => <PeakDayStory drawData={chatData} />,
+      });
+    }
+
+    list.push({
+      id: "highlights",
+      label: "Highlights",
+      ambient:
+        "radial-gradient(circle at 50% 45%, rgba(46,255,138,0.2), rgba(76,141,255,0.2) 50%, #06060a 80%)",
+      durationMs: 13000,
+      render: () => <GridStats drawData={chatData} />,
+    });
+
+    const hasReplyStyle =
+      (chatData.reply_and_style?.reply_times?.length ?? 0) > 0 ||
+      (chatData.reply_and_style?.longest_monologue?.count ?? 0) >= 2;
+
+    if (hasReplyStyle) {
+      list.push({
+        id: "reply-duel",
+        label: "Reply Speed",
+        ambient:
+          "radial-gradient(circle at 30% 40%, rgba(46,255,138,0.22), rgba(124,77,255,0.24) 55%, #06060a 82%)",
+        durationMs: 12000,
+        render: () => <ReplyDuel drawData={chatData} />,
+      });
+    }
+
+    list.push(
       {
         id: "share-of-voice",
         label: "Who Texts More",
@@ -158,16 +192,33 @@ const Dashboard: React.FC<DashboardProps> = ({
           "radial-gradient(circle at 50% 45%, rgba(255,140,59,0.28), rgba(124,77,255,0.18) 55%, #06060a 80%)",
         durationMs: 12000,
         render: () => <EmojiChart drawData={chatData} onPop={sound.playPop} />,
-      },
-      {
-        id: "chat-place",
-        label: "Chat Place",
+      }
+    );
+
+    const hasMediaOrRegrets =
+      (chatData.media_and_regrets?.total_links ?? 0) > 0 ||
+      (chatData.media_and_regrets?.total_media ?? 0) > 0 ||
+      (chatData.media_and_regrets?.total_deleted ?? 0) > 0;
+
+    if (hasMediaOrRegrets) {
+      list.push({
+        id: "links-and-regrets",
+        label: "Links & Regrets",
         ambient:
-          "radial-gradient(circle at 50% 45%, rgba(34,120,138,0.35), rgba(6,6,10,0.92) 78%)",
-        durationMs: 13000,
-        render: () => <ChatPlace drawData={chatData} />,
-      },
-    ];
+          "radial-gradient(circle at 75% 25%, rgba(76,141,255,0.26), rgba(124,77,255,0.22) 55%, #06060a 82%)",
+        durationMs: 12000,
+        render: () => <LinksAndRegrets drawData={chatData} />,
+      });
+    }
+
+    list.push({
+      id: "chat-place",
+      label: "Chat Place",
+      ambient:
+        "radial-gradient(circle at 50% 45%, rgba(34,120,138,0.35), rgba(6,6,10,0.92) 78%)",
+      durationMs: 13000,
+      render: () => <ChatPlace drawData={chatData} />,
+    });
 
     if (!chatData.group) {
       list.push({
@@ -182,6 +233,15 @@ const Dashboard: React.FC<DashboardProps> = ({
             onRevealSound={sound.playReveal}
           />
         ),
+      });
+    } else if ((chatData.group_awards?.length ?? 0) > 0) {
+      list.push({
+        id: "group-awards",
+        label: "Group Awards",
+        ambient:
+          "radial-gradient(circle at 50% 35%, rgba(124,77,255,0.4), rgba(76,141,255,0.16) 55%, #06060a 82%)",
+        durationMs: 14000,
+        render: () => <GroupAwards drawData={chatData} />,
       });
     }
 

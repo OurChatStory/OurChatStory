@@ -1,5 +1,5 @@
 import pandas as pd
-from app.services.preprocess import extract_emojis, parse_message
+from app.services.preprocess import extract_emojis, parse_message_with_raw
 from app.services.wordcloud import extract_top_words, word_cloud_to_base64
 
 from app.utils.phone_type import get_phone_type
@@ -15,6 +15,7 @@ months = [
 
 class WhatsAppChat:
     def __init__(self, chats: str, year: int = None):
+        self.raw_df = pd.DataFrame(columns=["time", "sender", "raw_message"])
         self.df = (
             self._parse_chats(chats) if year is None else self._get_year_x(chats, year)
         )
@@ -48,19 +49,28 @@ class WhatsAppChat:
             c_idx += 1
 
         chats_df = pd.DataFrame(new_chats, columns=["chats"])
-        chats_df = chats_df["chats"].apply(parse_message, args=(phone_type,))
+        chats_df = chats_df["chats"].apply(parse_message_with_raw, args=(phone_type,))
         chats_df = pd.DataFrame(
-            chats_df.tolist(), columns=["time", "sender", "message"]
+            chats_df.tolist(), columns=["time", "sender", "message", "raw_message"]
         )
-
-        chats_df.columns = ["time", "sender", "message"]
 
         chats_df["sender"] = chats_df["sender"].astype(str).str.lstrip("~")
 
         dayfirst = check_dayfirst(chats_df["time"])
         chats_df["time"] = chats_df["time"].apply(parse_datetime, args=(dayfirst,))
 
+        # Preserve pre-dropna messages so omitted media & deleted texts can be counted accurately
+        self.raw_df = (
+            chats_df[
+                chats_df["time"].notna()
+                & chats_df["sender"].notna()
+                & (chats_df["sender"].astype(str) != "nan")
+            ][["time", "sender", "raw_message"]]
+            .reset_index(drop=True)
+        )
+
         # extra columns
+        chats_df = chats_df.drop(columns=["raw_message"])
         chats_df["month"] = chats_df["time"].dt.month
         chats_df["date"] = chats_df["time"].dt.date
 
@@ -79,6 +89,10 @@ class WhatsAppChat:
         chats_df = self._parse_chats(chats)
         chats_df = chats_df[chats_df["time"].dt.year == year]
         chats_df.reset_index(drop=True, inplace=True)
+        if not self.raw_df.empty:
+            self.raw_df = self.raw_df[self.raw_df["time"].dt.year == year].reset_index(
+                drop=True
+            )
         return chats_df
 
     def get_chat_members(self):
@@ -510,4 +524,279 @@ class WhatsAppChat:
             return "Friends"
         else:
             return "Casual Friends"
+
+    def get_reply_and_style(self) -> dict:
+        """Compute per-member median reply speed, longest uninterrupted double-text streak, and avg words/msg."""
+        valid = self.df[self.df["sender"].astype(str) != "nan"].copy()
+        if valid.empty:
+            return {
+                "reply_times": [],
+                "double_texter": None,
+                "longest_monologue": None,
+                "words_per_message": [],
+            }
+
+        # 1. Per-member median reply time (switches of sender within 6 hours)
+        valid["prev_sender"] = valid["sender"].shift(1)
+        valid["delta_sec"] = valid["time"].diff().dt.total_seconds()
+        replies = valid[
+            (valid["sender"] != valid["prev_sender"])
+            & (valid["delta_sec"] > 0)
+            & (valid["delta_sec"] <= 6 * 3600)
+        ]
+
+        reply_times = []
+        if not replies.empty:
+            medians = replies.groupby("sender")["delta_sec"].median().to_dict()
+            for member, sec in medians.items():
+                reply_times.append(
+                    {"member": str(member), "median_seconds": round(float(sec), 1)}
+                )
+            reply_times.sort(key=lambda x: x["median_seconds"])
+
+        # 2. Double-text bursts & longest uninterrupted monologue
+        senders = valid["sender"].tolist()
+        double_counts = {}
+        longest_member = senders[0]
+        longest_run = 1
+
+        cur_sender = senders[0]
+        cur_run = 1
+        for s in senders[1:]:
+            if s == cur_sender:
+                cur_run += 1
+            else:
+                if cur_run >= 2:
+                    double_counts[cur_sender] = double_counts.get(cur_sender, 0) + 1
+                if cur_run > longest_run:
+                    longest_run = cur_run
+                    longest_member = cur_sender
+                cur_sender = s
+                cur_run = 1
+
+        if cur_run >= 2:
+            double_counts[cur_sender] = double_counts.get(cur_sender, 0) + 1
+        if cur_run > longest_run:
+            longest_run = cur_run
+            longest_member = cur_sender
+
+        double_texter = None
+        if double_counts:
+            top_dt_member = max(double_counts, key=double_counts.get)
+            double_texter = {
+                "member": str(top_dt_member),
+                "bursts": int(double_counts[top_dt_member]),
+            }
+
+        longest_monologue = {
+            "member": str(longest_member),
+            "count": int(longest_run),
+        }
+
+        # 3. Average words per message (excluding omitted media & deleted notices)
+        system_pattern = r"(?:<media omitted>|image omitted|video omitted|audio omitted|sticker omitted|this message was deleted|you deleted this message)"
+        text_only = valid[~valid["message"].astype(str).str.contains(system_pattern, regex=True, case=False, na=False)].copy()
+        words_per_message = []
+        if not text_only.empty:
+            text_only["wc"] = text_only["message"].astype(str).str.split().str.len()
+            avgs = text_only.groupby("sender")["wc"].mean().to_dict()
+            for member, avg_w in avgs.items():
+                words_per_message.append(
+                    {"member": str(member), "avg_words": round(float(avg_w), 1)}
+                )
+            words_per_message.sort(key=lambda x: x["avg_words"], reverse=True)
+
+        return {
+            "reply_times": reply_times,
+            "double_texter": double_texter,
+            "longest_monologue": longest_monologue,
+            "words_per_message": words_per_message,
+        }
+
+    def get_peak_day_story(self) -> dict:
+        """Return the single busiest calendar day, its total messages, top sender, and top 3 clue words."""
+        if self.df.empty:
+            return {"date": None, "count": 0, "top_words": [], "top_sender": None}
+
+        peak_date = self.get_most_active_date()
+        day_df = self.df[self.df["date"] == peak_date]
+        valid_day = day_df[day_df["sender"].astype(str) != "nan"]
+        top_sender = (
+            str(valid_day["sender"].value_counts().idxmax())
+            if not valid_day.empty
+            else None
+        )
+        day_words = [w["word"] for w in extract_top_words(day_df, limit=3)]
+
+        return {
+            "date": str(peak_date),
+            "count": int(len(day_df)),
+            "top_words": day_words,
+            "top_sender": top_sender,
+        }
+
+    def get_media_and_regrets(self) -> dict:
+        """Count shared links by platform, omitted media drops, and deleted messages per sender."""
+        valid = self.df[self.df["sender"].astype(str) != "nan"].copy()
+        raw_valid = (
+            self.raw_df[self.raw_df["sender"].astype(str) != "nan"].copy()
+            if not self.raw_df.empty
+            else valid.rename(columns={"message": "raw_message"})
+        )
+        if valid.empty and raw_valid.empty:
+            return {
+                "total_links": 0,
+                "platforms": {},
+                "top_link_dealer": None,
+                "total_media": 0,
+                "top_media_sender": None,
+                "total_deleted": 0,
+                "top_deleter": None,
+            }
+
+        msgs = valid["message"].astype(str) if not valid.empty else pd.Series(dtype=str)
+        raw_msgs = (
+            raw_valid["raw_message"].astype(str)
+            if not raw_valid.empty
+            else pd.Series(dtype=str)
+        )
+
+        link_mask = msgs.str.contains(r"https?://", regex=True, case=False, na=False)
+        media_mask = raw_msgs.str.contains(
+            r"(?:<media omitted>|image omitted|video omitted|audio omitted|sticker omitted|gif omitted|voice omitted|file omitted|document omitted|<media>)",
+            regex=True,
+            case=False,
+            na=False,
+        )
+        deleted_mask = raw_msgs.str.contains(
+            r"(?:this message was deleted|you deleted this message)",
+            regex=True,
+            case=False,
+            na=False,
+        )
+
+        platforms = {
+            "instagram": int(msgs.str.contains(r"instagram\.com", regex=True, case=False, na=False).sum()),
+            "youtube": int(msgs.str.contains(r"(?:youtube\.com|youtu\.be)", regex=True, case=False, na=False).sum()),
+            "tiktok": int(msgs.str.contains(r"tiktok\.com", regex=True, case=False, na=False).sum()),
+            "spotify": int(msgs.str.contains(r"spotify\.com", regex=True, case=False, na=False).sum()),
+            "twitter": int(msgs.str.contains(r"(?:twitter\.com|x\.com)/", regex=True, case=False, na=False).sum()),
+        }
+
+        def top_sender_for(df_source, mask):
+            if df_source.empty:
+                return None
+            sub = df_source[mask]
+            if sub.empty:
+                return None
+            vc = sub["sender"].value_counts()
+            return {"member": str(vc.idxmax()), "count": int(vc.iloc[0])}
+
+        return {
+            "total_links": int(link_mask.sum()),
+            "platforms": platforms,
+            "top_link_dealer": top_sender_for(valid, link_mask),
+            "total_media": int(media_mask.sum()),
+            "top_media_sender": top_sender_for(raw_valid, media_mask),
+            "total_deleted": int(deleted_mask.sum()),
+            "top_deleter": top_sender_for(raw_valid, deleted_mask),
+        }
+
+    def get_group_awards(
+        self,
+        no_of_messages_per_member: list,
+        texts_first: str,
+        texts_first_percent,
+        media_and_regrets: dict,
+        reply_and_style: dict,
+    ) -> list:
+        """Build 4–5 fun superlative awards for group chats."""
+        valid = self.df[self.df["sender"].astype(str) != "nan"].copy()
+        if valid.empty or len(no_of_messages_per_member) <= 2:
+            return []
+
+        sorted_members = sorted(
+            no_of_messages_per_member, key=lambda x: x["count"], reverse=True
+        )
+        awards = []
+
+        # 1. The Carry
+        carry = sorted_members[0]
+        awards.append(
+            {
+                "role": "THE CARRY",
+                "member": str(carry["member"]),
+                "stat": f'{carry["count"]:,} msgs',
+            }
+        )
+
+        # 2. The Ghost (fewest messages)
+        ghost = sorted_members[-1]
+        if ghost["member"] != carry["member"]:
+            awards.append(
+                {
+                    "role": "THE GHOST",
+                    "member": str(ghost["member"]),
+                    "stat": f'{ghost["count"]:,} msgs',
+                }
+            )
+
+        # 3. The Spark
+        if texts_first:
+            spark_stat = (
+                f"{texts_first_percent}% starts"
+                if texts_first_percent is not None
+                else "Starts dead chats"
+            )
+            awards.append(
+                {
+                    "role": "THE SPARK",
+                    "member": str(texts_first),
+                    "stat": spark_stat,
+                }
+            )
+
+        # 4. Night Owl (12 AM – 4 AM)
+        night_df = valid[valid["time"].dt.hour.isin([0, 1, 2, 3, 4])]
+        if not night_df.empty:
+            vc = night_df["sender"].value_counts()
+            awards.append(
+                {
+                    "role": "NIGHT OWL",
+                    "member": str(vc.idxmax()),
+                    "stat": f"{int(vc.iloc[0])} late texts",
+                }
+            )
+
+        # 5. Link Dealer / Media Dropper / The Novelist
+        if media_and_regrets.get("top_link_dealer"):
+            d = media_and_regrets["top_link_dealer"]
+            awards.append(
+                {
+                    "role": "LINK DEALER",
+                    "member": d["member"],
+                    "stat": f'{d["count"]} links',
+                }
+            )
+        elif media_and_regrets.get("top_media_sender"):
+            m = media_and_regrets["top_media_sender"]
+            awards.append(
+                {
+                    "role": "MEDIA DROPPER",
+                    "member": m["member"],
+                    "stat": f'{m["count"]} drops',
+                }
+            )
+        elif reply_and_style.get("words_per_message"):
+            w = reply_and_style["words_per_message"][0]
+            awards.append(
+                {
+                    "role": "THE NOVELIST",
+                    "member": w["member"],
+                    "stat": f'{w["avg_words"]} words/msg',
+                }
+            )
+
+        return awards[:5]
+
 

@@ -112,6 +112,28 @@ export const formatSessionDuration = (totalSeconds = 0): { value: number; unit: 
   return { value: Math.max(1, Math.round(totalSeconds / 60)), unit: "mins" };
 };
 
+export const formatReplySpeed = (seconds = 0): { value: string; unit: string } => {
+  if (seconds < 60) {
+    return { value: String(Math.max(1, Math.round(seconds))), unit: "sec" };
+  }
+  if (seconds < 3600) {
+    return { value: String(Math.round(seconds / 60)), unit: "min" };
+  }
+  return { value: String(Math.round((seconds / 3600) * 10) / 10), unit: "hr" };
+};
+
+export const formatShortMonthDay = (date: string | null | undefined): { month: string; day: string } => {
+  if (!date) return { month: "JAN", day: "01" };
+  const parts = date.split("-").map(Number);
+  const d = parts.length === 3 ? new Date(parts[0], parts[1] - 1, parts[2]) : new Date(date);
+  if (Number.isNaN(d.getTime())) return { month: "JAN", day: "01" };
+  const shortMonths = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"];
+  return {
+    month: shortMonths[d.getMonth()] || "JAN",
+    day: String(d.getDate()),
+  };
+};
+
 export const getMemberShares = (members: MemberMessageCount[] = []) => {
   const total = members.reduce((sum, m) => sum + m.count, 0) || 1;
   return [...members]
