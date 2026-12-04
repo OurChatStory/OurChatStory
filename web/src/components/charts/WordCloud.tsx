@@ -12,21 +12,25 @@ interface WordCloudProps {
 }
 
 /**
- * Arranges ranked words into a balanced optical-center diamond flow
- * (smaller smoky words at top/bottom edges, largest radiant words at the heart).
+ * Arranges up to 42 ranked words into a full-height optical-center editorial layout:
+ * subtle smaller words frame top & bottom while the highest-ranked words command the center.
  */
 function buildEditorialOrder(words: TopWord[]): Array<TopWord & { rank: number }> {
-  const ranked = words.slice(0, 18).map((w, idx) => ({ ...w, rank: idx }));
-  if (ranked.length <= 4) return ranked;
+  const ranked = words.slice(0, 42).map((w, idx) => ({ ...w, rank: idx }));
+  if (ranked.length <= 6) return ranked;
 
-  // Deterministic editorial composition order (indices into ranked)
   const layoutPattern = [
-    14, 10, 16,
-    7, 4, 12,
-    5, 1, 8,
+    36, 28, 40, 32, 24,
+    38, 22, 30, 18, 34,
+    26, 14, 20, 12, 29,
+    16, 8, 11, 19,
+    7, 4, 10, 15,
+    5, 1, 9,
     0, 2,
-    6, 3, 11,
-    9, 13, 15, 17,
+    6, 3, 13,
+    17, 21, 25, 23,
+    31, 27, 35, 33,
+    39, 37, 41,
   ];
 
   const ordered: Array<TopWord & { rank: number }> = [];
@@ -47,7 +51,8 @@ function buildEditorialOrder(words: TopWord[]): Array<TopWord & { rank: number }
 function getWordStyle(rank: number) {
   if (rank === 0) {
     return {
-      className: "font-condensed uppercase tracking-[-0.02em] text-[56px] leading-[0.88] text-white",
+      className:
+        "font-condensed uppercase tracking-[-0.02em] text-[58px] leading-[0.86] text-white",
       color: "#ffffff",
       shadow: "0 0 28px rgba(184,196,255,0.62), 0 0 60px rgba(124,77,255,0.45)",
       baseOpacity: 1,
@@ -55,7 +60,8 @@ function getWordStyle(rank: number) {
   }
   if (rank === 1) {
     return {
-      className: "font-condensed uppercase tracking-[-0.015em] text-[42px] leading-[0.9] text-[#d9f9e6]",
+      className:
+        "font-condensed uppercase tracking-[-0.015em] text-[44px] leading-[0.88]",
       color: "#c8f7df",
       shadow: "0 0 22px rgba(46,255,138,0.34)",
       baseOpacity: 0.96,
@@ -63,7 +69,8 @@ function getWordStyle(rank: number) {
   }
   if (rank === 2) {
     return {
-      className: "font-condensed uppercase tracking-[-0.015em] text-[38px] leading-[0.92] text-[#d6ddff]",
+      className:
+        "font-condensed uppercase tracking-[-0.015em] text-[40px] leading-[0.9]",
       color: "#d6ddff",
       shadow: "0 0 20px rgba(76,141,255,0.38)",
       baseOpacity: 0.94,
@@ -71,40 +78,49 @@ function getWordStyle(rank: number) {
   }
   if (rank === 3) {
     return {
-      className: "font-condensed uppercase tracking-[-0.01em] text-[33px] leading-[0.94] text-[#ffd4cc]",
+      className:
+        "font-condensed uppercase tracking-[-0.01em] text-[36px] leading-[0.92]",
       color: "#ffd0c7",
       shadow: "0 0 18px rgba(255,94,87,0.32)",
       baseOpacity: 0.9,
     };
   }
-  if (rank <= 6) {
+  if (rank <= 7) {
     return {
-      className: "font-display font-bold tracking-tight text-[21px] leading-[1.15]",
-      color: "#e2e5f2",
+      className:
+        "font-condensed uppercase tracking-[-0.01em] text-[28px] leading-[0.98]",
+      color: "#e6e8f5",
       shadow: "none",
-      baseOpacity: 0.8,
+      baseOpacity: 0.84,
     };
   }
-  if (rank <= 10) {
+  if (rank <= 14) {
     return {
-      className: "font-sans font-semibold tracking-tight text-[17px] leading-[1.2]",
-      color: "#b4b9cf",
+      className: "font-display font-bold tracking-tight text-[19px] leading-[1.12]",
+      color: "#cfd4e6",
       shadow: "none",
-      baseOpacity: 0.62,
+      baseOpacity: 0.72,
+    };
+  }
+  if (rank <= 25) {
+    return {
+      className: "font-sans font-semibold tracking-tight text-[15px] leading-[1.2]",
+      color: "#a7adc4",
+      shadow: "none",
+      baseOpacity: 0.56,
     };
   }
   return {
-    className: "font-mono font-medium tracking-wide text-[12px] uppercase leading-[1.3]",
-    color: "#8b90a8",
+    className: "font-mono font-medium tracking-wider text-[11px] uppercase leading-[1.25]",
+    color: "#8086a0",
     shadow: "none",
-    baseOpacity: 0.44,
+    baseOpacity: 0.38,
   };
 }
 
 /**
  * Slide 09 — Your Words.
- * Renders an interactive, art-directed horizontal typographic cloud when `top_words`
- * is present, with a cohesive monochrome-thermal fallback for legacy PNG wordclouds.
+ * Full-height editorial typographic constellation filling the vertical canvas cleanly.
  */
 const WordCloud: React.FC<WordCloudProps> = ({ drawData, forPDF = false, onPop }) => {
   const topWords = useMemo(() => drawData.top_words || [], [drawData.top_words]);
@@ -118,30 +134,30 @@ const WordCloud: React.FC<WordCloudProps> = ({ drawData, forPDF = false, onPop }
 
   return (
     <StoryCardShell bgColor="#06060b" forPDF={forPDF}>
-      {/* Sculpted Soft Thermal Halo behind the focal center */}
+      {/* Sculpted Soft Thermal Halo */}
       <div
         aria-hidden="true"
         className={`absolute inset-0 ${forPDF ? "" : "animate-aura-pulse"}`}
         style={{
           background:
-            "radial-gradient(ellipse 76% 46% at 50% 50%, rgba(124,77,255,0.34) 0%, rgba(76,141,255,0.2) 38%, rgba(46,255,138,0.1) 62%, transparent 86%)",
+            "radial-gradient(ellipse 84% 58% at 50% 52%, rgba(124,77,255,0.34) 0%, rgba(76,141,255,0.2) 38%, rgba(46,255,138,0.1) 64%, transparent 88%)",
           filter: "blur(24px)",
         }}
       />
 
-      <div className="relative z-10 flex-1 flex flex-col justify-between pt-16 pb-24 px-6">
-        {/* Clean Minimal Editorial Header */}
+      <div className="relative z-10 flex-1 flex flex-col pt-16 pb-20 px-5">
+        {/* Compact Editorial Header */}
         <motion.div
           initial={forPDF ? false : { opacity: 0, y: -10 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.5 }}
-          className="flex items-start justify-between gap-3"
+          className="flex items-start justify-between gap-3 mb-3 px-1"
         >
           <div>
             <p className="font-mono text-[10px] tracking-[0.26em] uppercase text-white/50">
               YOUR WORDS
             </p>
-            <p className="text-sm text-white/80 mt-1.5 min-h-[20px]">
+            <p className="text-sm text-white/80 mt-1 min-h-[20px]">
               {selectedWord ? (
                 <>
                   <span className="font-semibold text-white">
@@ -172,12 +188,9 @@ const WordCloud: React.FC<WordCloudProps> = ({ drawData, forPDF = false, onPop }
           )}
         </motion.div>
 
-        {/* Centerpiece: Editorial Typographic Constellation OR Polished Legacy PNG */}
+        {/* Full-Height Typographic Constellation */}
         {hasEditorialWords ? (
-          <div
-            className="my-auto flex flex-wrap items-baseline justify-center content-center gap-x-4 gap-y-2.5 px-1"
-            onClick={(e) => e.stopPropagation()}
-          >
+          <div className="flex-1 flex flex-wrap items-center justify-center content-evenly gap-x-3.5 gap-y-1 py-1">
             {orderedWords.map((item, idx) => {
               const style = getWordStyle(item.rank);
               const isSelected = selectedWord?.word === item.word;
@@ -189,25 +202,22 @@ const WordCloud: React.FC<WordCloudProps> = ({ drawData, forPDF = false, onPop }
                   type="button"
                   onMouseEnter={() => !forPDF && setHoveredWord(item)}
                   onMouseLeave={() => !forPDF && setHoveredWord(null)}
-                  onClick={() => {
+                  onClick={(e) => {
                     if (forPDF) return;
+                    e.stopPropagation();
                     setPinnedWord((prev) => (prev?.word === item.word ? null : item));
                     onPop?.();
                   }}
-                  initial={
-                    forPDF
-                      ? false
-                      : { opacity: 0, y: 12, scale: 0.92 }
-                  }
+                  initial={forPDF ? false : { opacity: 0, y: 10, scale: 0.92 }}
                   animate={{
-                    opacity: isSelected ? 1 : isDimmed ? 0.22 : style.baseOpacity,
+                    opacity: isSelected ? 1 : isDimmed ? 0.2 : style.baseOpacity,
                     y: 0,
-                    scale: isSelected ? 1.1 : 1,
+                    scale: isSelected ? 1.08 : 1,
                   }}
                   transition={{
-                    opacity: { duration: 0.25 },
+                    opacity: { duration: 0.22 },
                     scale: { type: "spring", stiffness: 320, damping: 20 },
-                    y: { duration: 0.55, delay: Math.min(idx * 0.03, 0.45) },
+                    y: { duration: 0.45, delay: Math.min(idx * 0.015, 0.45) },
                   }}
                   className={`${style.className} cursor-pointer focus:outline-none select-none transition-colors`}
                   style={{
@@ -227,7 +237,7 @@ const WordCloud: React.FC<WordCloudProps> = ({ drawData, forPDF = false, onPop }
             initial={forPDF ? false : { opacity: 0, scale: 0.92 }}
             animate={{ opacity: 1, scale: 1 }}
             transition={{ duration: 0.7, delay: 0.14 }}
-            className="relative w-full max-w-[330px] flex-1 max-h-[410px] my-auto flex items-center justify-center"
+            className="relative w-full flex-1 my-auto flex items-center justify-center"
           >
             {drawData.wordcloud ? (
               /* eslint-disable-next-line @next/next/no-img-element */
@@ -239,9 +249,9 @@ const WordCloud: React.FC<WordCloudProps> = ({ drawData, forPDF = false, onPop }
                   mixBlendMode: forPDF ? "normal" : "screen",
                   filter: "saturate(0.65) contrast(1.25) brightness(1.12)",
                   maskImage:
-                    "radial-gradient(ellipse 86% 86% at 50% 50%, black 62%, transparent 100%)",
+                    "radial-gradient(ellipse 88% 88% at 50% 50%, black 62%, transparent 100%)",
                   WebkitMaskImage:
-                    "radial-gradient(ellipse 86% 86% at 50% 50%, black 62%, transparent 100%)",
+                    "radial-gradient(ellipse 88% 88% at 50% 50%, black 62%, transparent 100%)",
                 }}
               />
             ) : (
@@ -251,16 +261,6 @@ const WordCloud: React.FC<WordCloudProps> = ({ drawData, forPDF = false, onPop }
             )}
           </motion.div>
         )}
-
-        {/* Quiet Bottom Hint */}
-        <motion.p
-          initial={forPDF ? false : { opacity: 0 }}
-          animate={{ opacity: 1 }}
-          transition={{ delay: 0.5, duration: 0.5 }}
-          className="text-center font-mono text-[10px] tracking-[0.2em] uppercase text-white/35"
-        >
-          {hasEditorialWords && !forPDF ? "TAP ANY WORD TO INSPECT" : ""}
-        </motion.p>
       </div>
     </StoryCardShell>
   );

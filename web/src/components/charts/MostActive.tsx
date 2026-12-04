@@ -35,7 +35,8 @@ const MostActive: React.FC<MostActiveProps> = ({ drawData, forPDF = false, onPop
         }`}
       />
 
-      <div className="relative z-10 flex-1 flex flex-col items-center justify-between pt-16 pb-24 px-6 text-center">
+      <div className="relative z-10 flex-1 flex flex-col items-center justify-center pt-14 pb-20 px-6 text-center">
+        <div className="w-full flex-1 max-h-[500px] flex flex-col items-center justify-between">
         {/* Top Eyebrow & Wide Glowing Name */}
         <motion.div
           initial={forPDF ? false : { opacity: 0, y: -14 }}
@@ -63,7 +64,7 @@ const MostActive: React.FC<MostActiveProps> = ({ drawData, forPDF = false, onPop
           whileHover={forPDF ? undefined : { scale: 1.09, rotate: 4 }}
           whileTap={forPDF ? undefined : { scale: 0.9, rotate: -8 }}
           transition={{ type: "spring", stiffness: 220, damping: 15, delay: 0.18 }}
-          className="relative my-auto w-[48%] max-w-[178px] cursor-pointer focus:outline-none"
+          className="relative w-[48%] max-w-[178px] cursor-pointer focus:outline-none"
           aria-label="Interactive 3D chrome lightning bolt"
         >
           {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -97,6 +98,7 @@ const MostActive: React.FC<MostActiveProps> = ({ drawData, forPDF = false, onPop
             </p>
           )}
         </motion.div>
+        </div>
       </div>
     </StoryCardShell>
   );

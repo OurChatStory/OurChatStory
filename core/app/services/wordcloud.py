@@ -30,7 +30,7 @@ def words_weight(df):
     return chat_words
 
 
-def extract_top_words(df, limit: int = 24):
+def extract_top_words(df, limit: int = 44):
     """Return top N cleaned, non-stopword tokens with counts for editorial word cloud rendering."""
     raw = words_weight(df)
     if raw == "chat unavailable":

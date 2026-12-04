@@ -10,7 +10,6 @@ import {
   IoVolumeMute,
   IoPause,
   IoPlay,
-  IoArrowDown,
   IoSparkles,
   IoDocumentTextOutline,
 } from "react-icons/io5";
@@ -311,6 +310,7 @@ const Dashboard: React.FC<DashboardProps> = ({
       render: (forPDF) => (
         <ThankCard
           drawData={chatData}
+          isDemo={isDemo}
           onSharePDF={handleSharePDF}
           onUnwrapAnother={onOpenUploader}
           forPDF={forPDF}
@@ -322,6 +322,7 @@ const Dashboard: React.FC<DashboardProps> = ({
     return list;
   }, [
     chatData,
+    isDemo,
     handleSharePDF,
     isSharingPDF,
     onOpenUploader,
@@ -594,8 +595,8 @@ const Dashboard: React.FC<DashboardProps> = ({
               })}
             </div>
 
-            {/* Minimal Header Bar: < Back | Brand Mark | Sound + Close */}
-            <div className="flex items-center justify-between pointer-events-auto">
+            {/* Minimal Header Bar: < Back | Dead-Center Brand Mark | Sound + Close */}
+            <div className="relative flex items-center justify-between pointer-events-auto min-h-[32px]">
               <button
                 type="button"
                 onClick={goPrev}
@@ -610,14 +611,14 @@ const Dashboard: React.FC<DashboardProps> = ({
               </button>
 
               <div
-                className={`flex items-center gap-1.5 px-2.5 py-1 rounded-full backdrop-blur-md ${
+                className={`absolute left-1/2 -translate-x-1/2 flex items-center gap-1.5 px-2.5 py-1 rounded-full backdrop-blur-md ${
                   currentSlide.lightChrome
                     ? "bg-black/15 text-black"
                     : "bg-black/30 text-white/90"
                 }`}
               >
                 <BrandLogo size={16} />
-                <span className="font-sans text-[11px] font-semibold tracking-tight">
+                <span className="font-sans text-[11px] font-semibold tracking-tight whitespace-nowrap">
                   ourchatstory
                 </span>
               </div>
@@ -653,50 +654,32 @@ const Dashboard: React.FC<DashboardProps> = ({
           </div>
 
           {/* ============================================================
-              BOTTOM ACTION CHROME (References 2, 4, 5)
+              BOTTOM ACTION CHROME — Clean centered CTA pill only
              ============================================================ */}
           {!isLastSlide && (
             <div
-              className="absolute bottom-7 left-0 right-0 z-40 px-5 flex items-center justify-between pointer-events-none"
+              className="absolute bottom-8 left-0 right-0 z-40 px-5 flex items-center justify-center pointer-events-none"
               onClick={(e) => e.stopPropagation()}
             >
-              {/* Bottom-left Next Cue (Reference 4 & 5) */}
-              <button
-                type="button"
-                onClick={goNext}
-                aria-label="Next story"
-                className="pointer-events-auto flex flex-col items-center gap-1 group cursor-pointer"
-              >
-                <span
-                  className={`font-mono text-[9px] uppercase tracking-widest ${
-                    currentSlide.lightChrome ? "text-black/65" : "text-white/60"
-                  }`}
+              {isDemo ? (
+                <button
+                  type="button"
+                  onClick={onOpenUploader}
+                  className="pointer-events-auto bg-white text-[#06060a] font-semibold text-xs px-5 py-2.5 rounded-full shadow-[0_8px_28px_rgba(0,0,0,0.45)] hover:scale-[1.04] active:scale-[0.97] transition-transform inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer"
                 >
-                  Next
-                </span>
-                <span
-                  className={`w-8 h-8 rounded-full flex items-center justify-center border transition-transform group-hover:scale-110 ${
-                    currentSlide.lightChrome
-                      ? "bg-black/15 border-black/20 text-black"
-                      : "bg-white/10 border-white/20 text-white"
-                  }`}
+                  <IoSparkles size={13} className="text-[#7c4dff]" />
+                  Make your own
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={handleShareCurrentCard}
+                  disabled={isSharingCard}
+                  className="pointer-events-auto bg-white text-[#06060a] font-semibold text-xs px-5 py-2.5 rounded-full shadow-[0_8px_28px_rgba(0,0,0,0.45)] hover:scale-[1.04] active:scale-[0.97] transition-transform whitespace-nowrap cursor-pointer disabled:opacity-70"
                 >
-                  <IoArrowDown size={14} />
-                </span>
-              </button>
-
-              {/* Center Solid White "Share this story" Pill */}
-              <button
-                type="button"
-                onClick={handleShareCurrentCard}
-                disabled={isSharingCard}
-                className="pointer-events-auto bg-white text-[#06060a] font-semibold text-xs px-5 py-2.5 rounded-full shadow-[0_8px_28px_rgba(0,0,0,0.45)] hover:scale-[1.04] active:scale-[0.97] transition-transform cursor-pointer disabled:opacity-70"
-              >
-                {isSharingCard ? "Saving..." : "Share this story"}
-              </button>
-
-              {/* Spacer to balance flex layout */}
-              <div className="w-8" />
+                  {isSharingCard ? "Saving..." : "Share this story"}
+                </button>
+              )}
             </div>
           )}
 
@@ -726,20 +709,6 @@ const Dashboard: React.FC<DashboardProps> = ({
           <IoChevronForward size={22} />
         </button>
       </div>
-
-      {/* Demo Mode Floating CTA Ribbon */}
-      {isDemo && (
-        <div className="fixed bottom-4 md:bottom-5 left-1/2 -translate-x-1/2 z-50">
-          <button
-            type="button"
-            onClick={onOpenUploader}
-            className="bg-white text-[#06060a] font-semibold text-xs sm:text-sm px-5 py-2.5 rounded-full shadow-[0_12px_40px_rgba(46,255,138,0.28)] hover:scale-105 active:scale-95 transition-transform flex items-center gap-2 whitespace-nowrap cursor-pointer"
-          >
-            <IoSparkles className="text-[#7c4dff]" />
-            Make Your Own WhatsApp Wrapped
-          </button>
-        </div>
-      )}
 
       {/* Hidden Off-Screen 9:16 Slide Container for Crisp Multi-Page PDF Export */}
       {showPDFRenderer && (

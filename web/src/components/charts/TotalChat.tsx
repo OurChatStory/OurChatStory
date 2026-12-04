@@ -43,7 +43,8 @@ const TotalChat: React.FC<TotalChatProps> = ({ drawData, forPDF = false }) => {
         }}
       />
 
-      <div className="relative z-10 flex-1 flex flex-col items-center justify-between pt-20 pb-24 px-7 text-center">
+      <div className="relative z-10 flex-1 flex flex-col items-center justify-center pt-14 pb-20 px-7 text-center">
+        <div className="w-full flex-1 max-h-[480px] flex flex-col items-center justify-between">
         {/* Quiet top label */}
         <motion.p
           initial={forPDF ? false : { opacity: 0, y: -10 }}
@@ -59,7 +60,7 @@ const TotalChat: React.FC<TotalChatProps> = ({ drawData, forPDF = false }) => {
           initial={forPDF ? false : { scale: 0.86, opacity: 0 }}
           animate={{ scale: 1, opacity: 1 }}
           transition={{ duration: 0.75, delay: 0.12, ease: [0.22, 1, 0.36, 1] }}
-          className="my-auto flex flex-col items-center"
+          className="flex flex-col items-center"
         >
           <span
             className={`font-condensed leading-[0.86] tracking-[-0.02em] text-white ${numberSize}`}
@@ -90,6 +91,7 @@ const TotalChat: React.FC<TotalChatProps> = ({ drawData, forPDF = false }) => {
           <span className="font-semibold text-white">{topPercentStr}%</span> of
           texters worldwide.
         </motion.p>
+        </div>
       </div>
     </StoryCardShell>
   );

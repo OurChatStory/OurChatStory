@@ -155,7 +155,7 @@ const FriendshipStats: React.FC<FriendshipStatsProps> = ({
         }}
       />
 
-      <div className="relative z-10 flex-1 flex flex-col items-center justify-between pt-16 pb-24 px-6 text-center">
+      <div className="relative z-10 flex-1 flex flex-col items-center justify-center pt-14 pb-20 px-6 text-center">
         <AnimatePresence mode="wait">
           {!revealed ? (
             /* BEAT 1 — FLOATING 3D CHROME CHARMS TEASER (Reference 4 Left Panel) */
@@ -220,7 +220,7 @@ const FriendshipStats: React.FC<FriendshipStatsProps> = ({
               initial={forPDF ? false : { opacity: 0, scale: 0.92 }}
               animate={{ opacity: 1, scale: 1 }}
               transition={{ duration: 0.65, ease: [0.22, 1, 0.36, 1] }}
-              className="flex-1 w-full flex flex-col items-center justify-between"
+              className="flex-1 w-full max-h-[520px] my-auto flex flex-col items-center justify-between"
             >
               <div>
                 <p className="text-xs font-medium text-white/75">Your bond status</p>
@@ -237,7 +237,7 @@ const FriendshipStats: React.FC<FriendshipStatsProps> = ({
                 initial={forPDF ? false : { scale: 0.55, rotate: -14, opacity: 0 }}
                 animate={{ scale: 1, rotate: 0, opacity: 1 }}
                 transition={{ type: "spring", stiffness: 190, damping: 16, delay: 0.1 }}
-                className="relative my-auto w-[62%] max-w-[215px]"
+                className="relative w-[62%] max-w-[215px]"
               >
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img

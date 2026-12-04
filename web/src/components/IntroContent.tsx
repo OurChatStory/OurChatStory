@@ -694,11 +694,7 @@ export const IntroContent: React.FC<IntroContentProps> = ({
             >
               <div
                 aria-hidden="true"
-                className="absolute -top-12 -right-12 w-32 h-32 rounded-full opacity-25 blur-2xl transition-opacity group-hover:opacity-45"
-                style={{
-                  background:
-                    i === 0 ? "#ff4d4d" : i === 1 ? "#2eff8a" : "#7c4dff",
-                }}
+                className="absolute -top-12 -right-12 w-32 h-32 rounded-full opacity-20 blur-2xl transition-opacity group-hover:opacity-35 bg-[#b8c4ff]"
               />
               <span className="font-mono text-xs tracking-[0.22em] text-white/50">
                 STEP // {step.num}

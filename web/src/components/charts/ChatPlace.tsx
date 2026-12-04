@@ -46,7 +46,7 @@ const ChatPlace: React.FC<ChatPlaceProps> = ({ drawData, forPDF = false }) => {
       />
 
       {/* Typography Framed Above & Below Photo */}
-      <div className="relative z-20 flex-1 flex flex-col items-center justify-between pt-16 pb-24 px-6 text-center">
+      <div className="relative z-20 flex-1 flex flex-col items-center justify-between pt-24 pb-28 px-6 text-center">
         <motion.div
           initial={forPDF ? false : { opacity: 0, y: -16 }}
           animate={{ opacity: 1, y: 0 }}

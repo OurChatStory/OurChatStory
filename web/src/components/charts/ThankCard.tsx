@@ -4,7 +4,7 @@ import React, { useState } from "react";
 import { motion } from "framer-motion";
 import { HiShare } from "react-icons/hi";
 import { FaTwitter, FaInstagram, FaCoffee } from "react-icons/fa";
-import { IoRefresh } from "react-icons/io5";
+import { IoRefresh, IoSparkles } from "react-icons/io5";
 import { ChatData } from "@/types/chat";
 import { StoryCardShell } from "../v6/StoryCardShell";
 import { ThermalAurora } from "../v6/ThermalAurora";
@@ -16,6 +16,7 @@ import { activeTime, formatCompactNumber } from "@/utils/parser";
 
 interface ThankCardProps {
   drawData: ChatData;
+  isDemo?: boolean;
   onSharePDF?: () => void;
   onUnwrapAnother?: () => void;
   forPDF?: boolean;
@@ -24,10 +25,11 @@ interface ThankCardProps {
 
 /**
  * Slide 13 — Airy, Uncrowded Finale Poster.
- * Clean typographic summary + single white PDF export pill + quiet footer links.
+ * Clean typographic summary + single white primary CTA + quiet footer links.
  */
 const ThankCard: React.FC<ThankCardProps> = ({
   drawData,
+  isDemo = false,
   onSharePDF,
   onUnwrapAnother,
   forPDF = false,
@@ -99,9 +101,10 @@ const ThankCard: React.FC<ThankCardProps> = ({
       </div>
 
       <div
-        className="relative z-10 flex-1 flex flex-col items-center justify-between pt-16 pb-16 px-7 text-center"
+        className="relative z-10 flex-1 flex flex-col items-center justify-center pt-14 pb-14 px-7 text-center"
         onClick={(e) => e.stopPropagation()}
       >
+        <div className="w-full flex-1 max-h-[540px] flex flex-col items-center justify-between">
         {/* Top Minimal Brand + Names */}
         <motion.div
           initial={forPDF ? false : { opacity: 0, y: -12 }}
@@ -149,38 +152,51 @@ const ThankCard: React.FC<ThankCardProps> = ({
           </div>
         </div>
 
-        {/* Clean Action Stack */}
+        {/* Clean Action Stack — Demo shows Make Your Own; Real shows Share PDF */}
         <div className="w-full flex flex-col gap-3">
-          {onSharePDF && !forPDF && (
-            <button
-              type="button"
-              onClick={isSharing ? undefined : onSharePDF}
-              disabled={isSharing}
-              className="w-full py-3.5 px-5 rounded-full bg-white text-[#06060a] font-semibold text-sm flex items-center justify-center gap-2 hover:scale-[1.02] active:scale-[0.98] transition-transform shadow-[0_10px_30px_rgba(255,255,255,0.22)] cursor-pointer disabled:opacity-75"
-            >
-              {isSharing ? (
-                <>
-                  <div className="w-4 h-4 border-2 border-[#06060a] border-t-transparent rounded-full animate-spin" />
-                  Exporting PDF...
-                </>
-              ) : (
-                <>
-                  <HiShare size={16} />
-                  Share full story (PDF)
-                </>
-              )}
-            </button>
-          )}
-
-          {onUnwrapAnother && !forPDF && (
+          {isDemo && onUnwrapAnother && !forPDF ? (
             <button
               type="button"
               onClick={onUnwrapAnother}
-              className="w-full py-2.5 px-5 rounded-full bg-white/[0.08] hover:bg-white/[0.14] border border-white/15 text-white text-xs font-semibold flex items-center justify-center gap-2 transition-colors cursor-pointer"
+              className="w-full py-3.5 px-5 rounded-full bg-white text-[#06060a] font-semibold text-sm flex items-center justify-center gap-2 hover:scale-[1.02] active:scale-[0.98] transition-transform shadow-[0_10px_30px_rgba(255,255,255,0.22)] cursor-pointer"
             >
-              <IoRefresh size={14} />
-              Unwrap another chat
+              <IoSparkles size={15} className="text-[#7c4dff]" />
+              Make your own Wrapped
             </button>
+          ) : (
+            <>
+              {onSharePDF && !forPDF && (
+                <button
+                  type="button"
+                  onClick={isSharing ? undefined : onSharePDF}
+                  disabled={isSharing}
+                  className="w-full py-3.5 px-5 rounded-full bg-white text-[#06060a] font-semibold text-sm flex items-center justify-center gap-2 hover:scale-[1.02] active:scale-[0.98] transition-transform shadow-[0_10px_30px_rgba(255,255,255,0.22)] cursor-pointer disabled:opacity-75"
+                >
+                  {isSharing ? (
+                    <>
+                      <div className="w-4 h-4 border-2 border-[#06060a] border-t-transparent rounded-full animate-spin" />
+                      Exporting PDF...
+                    </>
+                  ) : (
+                    <>
+                      <HiShare size={16} />
+                      Share full story (PDF)
+                    </>
+                  )}
+                </button>
+              )}
+
+              {onUnwrapAnother && !forPDF && (
+                <button
+                  type="button"
+                  onClick={onUnwrapAnother}
+                  className="w-full py-2.5 px-5 rounded-full bg-white/[0.08] hover:bg-white/[0.14] border border-white/15 text-white text-xs font-semibold flex items-center justify-center gap-2 transition-colors cursor-pointer"
+                >
+                  <IoRefresh size={14} />
+                  Unwrap another chat
+                </button>
+              )}
+            </>
           )}
         </div>
 
@@ -230,6 +246,7 @@ const ThankCard: React.FC<ThankCardProps> = ({
               <FaInstagram size={13} />
             </a>
           </div>
+        </div>
         </div>
       </div>
 
