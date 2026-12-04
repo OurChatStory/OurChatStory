@@ -1,3 +1,5 @@
+import { HourlyChatCount, MemberMessageCount } from "@/types/chat";
+
 export const activeTime = (hour: number): string => {
   if (hour === 0) return "12 AM";
   if (hour === 12) return "12 PM";
@@ -5,19 +7,19 @@ export const activeTime = (hour: number): string => {
 };
 
 export const activeTimeType = (hour: number): string => {
-  return hour < 12 && hour > 4
-    ? "Looks like y'all are Early Birds"
-    : hour > 20 || (hour > 0 && hour < 4)
-    ? "Looks like y'all are Night Owls 🦉"
-    : "";
+  if (hour >= 5 && hour < 12) return "Early birds";
+  if (hour >= 21 || hour < 5) return "Night owls";
+  return "Daytime chatters";
+};
+
+export const activeTimeSubtitle = (hour: number): string => {
+  if (hour >= 5 && hour < 12) return "First texts before the world wakes up.";
+  if (hour >= 21 || hour < 5) return "After-hours energy hits different.";
+  return "Keeping the thread alive all day long.";
 };
 
 export const isNightOwl = (hour: number): boolean => {
-  return hour < 12 && hour > 4
-    ? false
-    : hour > 20 || (hour > 0 && hour < 4)
-    ? true
-    : false;
+  return hour >= 21 || hour < 5;
 };
 
 export const months: Record<string, string> = {
@@ -35,18 +37,41 @@ export const months: Record<string, string> = {
   Dec: "December",
 };
 
-export const monthlyCountData = (data: Array<{ month: string; count: number }>) => {
+export const monthlyCountData = (
+  data: Array<{ month: string; count: number }> = []
+) => {
   return data.map(({ month, count }) => ({ x: month, y: count }));
 };
 
-export const hourlyCountData = (data: Array<{ hour: number; count: number }>) => {
-  return data
+export const hourlyCountData = (data: HourlyChatCount[] = []) => {
+  return [...data]
     .sort((a, b) => a.hour - b.hour)
     .map(({ hour, count }) => ({ x: hour, y: count }));
 };
 
-export const formatDate = (date: string): string => {
-  const inputDate = new Date(date);
+/**
+ * Returns a complete 24-hour array (0..23) so thermal waveforms always have smooth density.
+ */
+export const normalizeHourlyData = (
+  data: HourlyChatCount[] = []
+): Array<{ hour: number; count: number }> => {
+  const map = new Map<number, number>();
+  for (const entry of data) {
+    map.set(entry.hour, entry.count);
+  }
+  return Array.from({ length: 24 }, (_, hour) => ({
+    hour,
+    count: map.get(hour) ?? 0,
+  }));
+};
+
+export const formatDate = (date: string | null | undefined): string => {
+  if (!date) return "";
+  const parts = date.split("-").map(Number);
+  const inputDate =
+    parts.length === 3 ? new Date(parts[0], parts[1] - 1, parts[2]) : new Date(date);
+  if (Number.isNaN(inputDate.getTime())) return date;
+
   const monthNames = [
     "January",
     "February",
@@ -64,7 +89,38 @@ export const formatDate = (date: string): string => {
 
   const day = inputDate.getDate();
   const month = inputDate.getMonth();
-  return `${day} ${monthNames[month]}`;
+  return `${monthNames[month]} ${day}`;
+};
+
+export const formatCompactNumber = (num: number): string => {
+  if (!Number.isFinite(num)) return "0";
+  return new Intl.NumberFormat("en-US").format(Math.round(num));
+};
+
+export const formatTopPercent = (topPercent?: number): string => {
+  if (typeof topPercent !== "number" || Number.isNaN(topPercent)) return "10";
+  const pct = topPercent * 100;
+  if (pct < 0.01) return pct.toFixed(4);
+  if (pct < 1) return pct.toFixed(2);
+  return pct.toFixed(1);
+};
+
+export const formatSessionDuration = (totalSeconds = 0): { value: number; unit: string } => {
+  if (totalSeconds >= 7200) {
+    return { value: Math.round((totalSeconds / 3600) * 10) / 10, unit: "hrs" };
+  }
+  return { value: Math.max(1, Math.round(totalSeconds / 60)), unit: "mins" };
+};
+
+export const getMemberShares = (members: MemberMessageCount[] = []) => {
+  const total = members.reduce((sum, m) => sum + m.count, 0) || 1;
+  return [...members]
+    .sort((a, b) => b.count - a.count)
+    .map((m) => ({
+      ...m,
+      firstName: m.member.split(" ")[0] || m.member,
+      percent: Math.round((m.count / total) * 100),
+    }));
 };
 
 const generateHash = (seed: string): number => {
@@ -72,7 +128,7 @@ const generateHash = (seed: string): number => {
   for (let i = 0; i < seed.length; i++) {
     const char = seed.charCodeAt(i);
     hash = (hash << 5) - hash + char;
-    hash = hash & hash; // Convert to 32bit integer
+    hash = hash & hash;
   }
   return Math.abs(hash);
 };

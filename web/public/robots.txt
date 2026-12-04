@@ -1,2 +1,5 @@
 User-agent: *
-Disallow: 
+Allow: /
+
+Sitemap: https://ourchatstory.co/sitemap.xml
+Host: https://ourchatstory.co

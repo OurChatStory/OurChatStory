@@ -1,266 +1,272 @@
 "use client";
 
-import React, { useMemo, useState, useEffect } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { ChatData } from "@/types/chat";
+import { StoryCardShell } from "../v6/StoryCardShell";
 
-interface ChartProps {
+interface FriendshipStatsProps {
   drawData: ChatData;
   forPDF?: boolean;
+  onRevealSound?: () => void;
 }
 
-const ALL_TYPES = [
-  "Romantic / Partnership",
-  "Best Friends",
-  "Close Friends",
-  "Work / School Friends",
-  "Casual Friends",
-  "Acquaintances",
-  "Friends"
-];
+interface BondTheme {
+  title: string;
+  charm: string;
+  headlineColor: string;
+  auraColor: string;
+  description: string;
+}
 
-const getTheme = (type: string = "") => {
-  const normalizedType = type.toLowerCase();
-  if (normalizedType.includes("romantic") || normalizedType.includes("partnership")) {
-    return { 
-      color: "#ff4b4b", 
-      emoji: "❤️", 
+function getBondTheme(type = ""): BondTheme {
+  const norm = type.toLowerCase();
+  if (norm.includes("romantic") || norm.includes("partnership")) {
+    return {
       title: "Romantic Partners",
-      description: "Love is in the air! You two are inseparable." 
+      charm: "/assets/v6/chrome-cherries.png",
+      headlineColor: "#b8c4ff",
+      auraColor: "rgba(124, 77, 255, 0.48)",
+      description: "Happily locked in. Your rhythm, warmth, and consistency are unmistakable.",
     };
   }
-  if (normalizedType.includes("best")) {
-    return { 
-      color: "#ffd700", 
-      emoji: "🌟", 
+  if (norm.includes("best")) {
+    return {
       title: "Best Friends",
-      description: "A bond like no other. Truly golden!" 
+      charm: "/assets/v6/chrome-star.png",
+      headlineColor: "#fde68a",
+      auraColor: "rgba(255, 140, 59, 0.36)",
+      description: "Certified ride-or-die energy. Golden frequency from start to finish.",
     };
   }
-  if (normalizedType.includes("close")) {
-    return { 
-      color: "#25d366", 
-      emoji: "🤞", 
+  if (norm.includes("close")) {
+    return {
       title: "Close Friends",
-      description: "Through thick and thin, you're always there." 
+      charm: "/assets/v6/chrome-heart-box.png",
+      headlineColor: "#a7f3d0",
+      auraColor: "rgba(46, 255, 138, 0.32)",
+      description: "Always in each other's corner, no matter how busy the year gets.",
     };
   }
-  if (normalizedType.includes("work") || normalizedType.includes("school")) {
-    return { 
-      color: "#34b7f1", 
-      emoji: "💼", 
-      title: "Work / School Friends",
-      description: "Grinding together, succeeding together." 
+  if (norm.includes("work") || norm.includes("school")) {
+    return {
+      title: "Work / School",
+      charm: "/assets/v6/chrome-dice.png",
+      headlineColor: "#93c5fd",
+      auraColor: "rgba(76, 141, 255, 0.38)",
+      description: "Surviving deadlines and trading side-chats like seasoned pros.",
     };
   }
-  if (normalizedType.includes("casual")) {
-    return { 
-      color: "#ff9900", 
-      emoji: "👋", 
+  if (norm.includes("casual")) {
+    return {
       title: "Casual Friends",
-      description: "Good vibes and good times whenever you chat." 
+      charm: "/assets/v6/chrome-dice.png",
+      headlineColor: "#fda4af",
+      auraColor: "rgba(255, 77, 77, 0.32)",
+      description: "Effortless catch-ups and good vibes whenever you drop in.",
     };
   }
-  if (normalizedType.includes("acquaintances")) {
-    return { 
-      color: "#8696a0", 
-      emoji: "👋", 
-      title: "Acquaintances",
-      description: "Just the beginning of something new?" 
+  if (norm.includes("acquaint")) {
+    return {
+      title: "New Orbit",
+      charm: "/assets/v6/chrome-padlock.png",
+      headlineColor: "#cbd5e1",
+      auraColor: "rgba(148, 163, 184, 0.28)",
+      description: "Just crossing paths—maybe 2027 unlocks the next chapter.",
     };
   }
-  // Default to Friends
-  return { 
-    color: "#a855f7", 
-    emoji: "🤝", 
-    title: "Friends",
-    description: "A solid friendship that keeps on growing." 
+  return {
+    title: "True Friends",
+    charm: "/assets/v6/chrome-star.png",
+    headlineColor: "#c4b5fd",
+    auraColor: "rgba(124, 77, 255, 0.4)",
+    description: "A steady, authentic bond that kept growing all year.",
   };
-};
+}
 
-const FriendshipStats: React.FC<ChartProps> = ({ drawData, forPDF = false }) => {
-  const { friendship_score = 0, friendship_type = "Friends" } = drawData;
-  
-  const [displayScore, setDisplayScore] = useState(0);
-  const [isRevealed, setIsRevealed] = useState(forPDF);
+/**
+ * Slide 12 — Chemistry & Bond Status (Direct homage to Reference 4).
+ * 2-Beat Interactive Reveal:
+ *   Beat 1: Floating collage of 3D chrome charms + "You and your chat had chemistry" + tap-to-reveal.
+ *   Beat 2: Wide periwinkle status headline + bespoke 3D liquid-chrome charm + Chemistry Score readout.
+ */
+const FriendshipStats: React.FC<FriendshipStatsProps> = ({
+  drawData,
+  forPDF = false,
+  onRevealSound,
+}) => {
+  const score = Math.round(drawData.friendship_score ?? 75);
+  const theme = useMemo(
+    () => getBondTheme(drawData.friendship_type || "Friends"),
+    [drawData.friendship_type]
+  );
 
-  const finalTheme = useMemo(() => getTheme(friendship_type), [friendship_type]);
+  const [revealed, setRevealed] = useState(forPDF);
+  const [displayScore, setDisplayScore] = useState(forPDF ? score : 0);
 
+  // Auto-transition from Beat 1 teaser to Beat 2 grand reveal after 2.6s (or instant tap)
   useEffect(() => {
-    if (forPDF) {
-      setDisplayScore(friendship_score);
-      return;
+    if (forPDF || revealed) return;
+    const timer = setTimeout(() => {
+      setRevealed(true);
+      onRevealSound?.();
+    }, 2600);
+    return () => clearTimeout(timer);
+  }, [forPDF, revealed, onRevealSound]);
+
+  // Smooth count-up once revealed
+  useEffect(() => {
+    if (forPDF || !revealed) return;
+    const start = performance.now();
+    const duration = 1200;
+    let raf = 0;
+
+    const tick = (now: number) => {
+      const p = Math.min(1, (now - start) / duration);
+      const ease = 1 - Math.pow(1 - p, 3);
+      setDisplayScore(Math.round(score * ease));
+      if (p < 1) raf = requestAnimationFrame(tick);
+    };
+
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [revealed, score, forPDF]);
+
+  const handleManualReveal = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    if (!revealed) {
+      setRevealed(true);
+      onRevealSound?.();
     }
-
-    // Smooth count up animation
-    const duration = 2000;
-    const startTime = Date.now();
-    let animationFrameId: number;
-
-    const animate = () => {
-      const now = Date.now();
-      const progress = Math.min((now - startTime) / duration, 1);
-      
-      // Ease out quart for smooth deceleration
-      const ease = 1 - Math.pow(1 - progress, 4);
-      
-      setDisplayScore(Math.floor(friendship_score * ease));
-
-      if (progress < 1) {
-        animationFrameId = requestAnimationFrame(animate);
-      } else {
-        setIsRevealed(true);
-      }
-    };
-
-    animationFrameId = requestAnimationFrame(animate);
-
-    return () => {
-      if (animationFrameId) cancelAnimationFrame(animationFrameId);
-    };
-  }, [friendship_score, forPDF]);
-
-  const currentTheme = isRevealed ? finalTheme : {
-    color: "#8696a0",
-    emoji: "⚡",
-    title: "Analyzing...",
-    description: "Calculating your unique friendship pattern..."
   };
-
-  // Circular progress calculation
-  const radius = 80;
-  const circumference = 2 * Math.PI * radius;
-  const strokeDashoffset = circumference - (displayScore / 100) * circumference;
 
   return (
-    <div 
-      className={`flex flex-col items-center justify-center w-full bg-[#111b21] rounded-2xl p-8 relative ${
-        forPDF 
-          ? "gap-[15px] h-full pb-[60px]" 
-          : "gap-[2vh] h-[78vh] pb-[10vh] overflow-hidden"
-      }`}
-    >
-      {/* Background Blobs */}
+    <StoryCardShell bgColor="#0a0a12" forPDF={forPDF}>
+      {/* Studio Ultraviolet Aura */}
       <motion.div
-        className="absolute -top-[10%] -right-[10%] w-[300px] h-[300px] rounded-full opacity-[0.02]"
-        animate={{ 
-          backgroundColor: currentTheme.color,
-          scale: [1, 1.1, 1], 
-          opacity: [0.3, 0.5, 0.3] 
+        aria-hidden="true"
+        animate={{
+          opacity: revealed ? 1 : 0.55,
         }}
-        transition={{
-          backgroundColor: { duration: 1 },
-          scale: { duration: 10, repeat: Infinity, ease: "linear" },
-          opacity: { duration: 10, repeat: Infinity, ease: "linear" }
-        }}
-      />
-      <motion.div
-        className="absolute -bottom-[5%] -left-[5%] w-[200px] h-[200px] rounded-full opacity-[0.02]"
-        animate={{ 
-          backgroundColor: isRevealed ? "#ffffff" : currentTheme.color,
-          y: [0, -20, 0] 
-        }}
-        transition={{
-          backgroundColor: { duration: 1 },
-          y: { duration: 8, repeat: Infinity, ease: "linear" }
+        transition={{ duration: 0.8 }}
+        className="absolute inset-0 z-0"
+        style={{
+          background: `radial-gradient(circle at 50% 48%, ${theme.auraColor}, rgba(76,141,255,0.12) 50%, transparent 78%)`,
         }}
       />
 
-      {/* Header */}
-      <motion.div
-        initial={forPDF ? false : { opacity: 0, y: -20 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ delay: 0.2 }}
-        className="text-center z-10"
-      >
-        <h3 className="text-[#8696a0] text-sm font-bold uppercase tracking-widest mb-2">
-          Friendship Analysis
-        </h3>
-      </motion.div>
+      <div className="relative z-10 flex-1 flex flex-col items-center justify-between pt-16 pb-24 px-6 text-center">
+        <AnimatePresence mode="wait">
+          {!revealed ? (
+            /* BEAT 1 — FLOATING 3D CHROME CHARMS TEASER (Reference 4 Left Panel) */
+            <motion.div
+              key="teaser"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0, scale: 1.08 }}
+              transition={{ duration: 0.45 }}
+              onClick={handleManualReveal}
+              className="flex-1 w-full flex flex-col items-center justify-center relative cursor-pointer"
+            >
+              {/* Floating Peripheral Charms */}
+              <motion.img
+                src="/assets/v6/chrome-dice.png"
+                alt=""
+                animate={{ y: [-6, 6, -6], rotate: [-8, -2, -8] }}
+                transition={{ duration: 4.5, repeat: Infinity, ease: "easeInOut" }}
+                className="w-20 h-20 object-contain absolute top-2 right-2 opacity-90"
+              />
+              <motion.img
+                src="/assets/v6/chrome-padlock.png"
+                alt=""
+                animate={{ y: [6, -6, 6], rotate: [6, 12, 6] }}
+                transition={{ duration: 5, repeat: Infinity, ease: "easeInOut" }}
+                className="w-20 h-20 object-contain absolute top-8 left-1 opacity-90"
+              />
+              <motion.img
+                src="/assets/v6/chrome-star.png"
+                alt=""
+                animate={{ y: [-5, 7, -5], rotate: [-4, 5, -4] }}
+                transition={{ duration: 4.2, repeat: Infinity, ease: "easeInOut" }}
+                className="w-20 h-20 object-contain absolute bottom-10 left-2 opacity-90"
+              />
+              <motion.img
+                src="/assets/v6/chrome-cherries.png"
+                alt=""
+                animate={{ y: [5, -7, 5], rotate: [4, -4, 4] }}
+                transition={{ duration: 4.8, repeat: Infinity, ease: "easeInOut" }}
+                className="w-20 h-20 object-contain absolute bottom-8 right-2 opacity-90"
+              />
 
-      {/* Score Circle */}
-      <div className="relative w-[200px] h-[200px] flex items-center justify-center z-10 my-4">
-        {/* SVG Circle */}
-        <svg className="w-full h-full transform -rotate-90">
-          <circle
-            cx="100"
-            cy="100"
-            r={radius}
-            stroke="#2a3942"
-            strokeWidth="15"
-            fill="transparent"
-          />
-          <motion.circle
-            cx="100"
-            cy="100"
-            r={radius}
-            stroke={currentTheme.color}
-            strokeWidth="15"
-            fill="transparent"
-            strokeDasharray={circumference}
-            strokeDashoffset={strokeDashoffset}
-            strokeLinecap="round"
-            animate={{ stroke: currentTheme.color }}
-            transition={{ duration: 0.5 }}
-          />
-        </svg>
-        
-        {/* Score Text */}
-        <div className="absolute flex flex-col items-center justify-center">
-          <motion.span 
-            className="text-5xl font-black text-white"
-          >
-            {displayScore}
-          </motion.span>
-          <span className="text-[#8696a0] text-xs font-bold uppercase mt-1">Score</span>
-        </div>
-      </div>
+              {/* Center Teaser Copy */}
+              <div className="relative z-10 max-w-[260px]">
+                <h2 className="font-display font-bold text-xl sm:text-2xl text-[#b8c4ff] leading-snug">
+                  You and your chat
+                  <br />
+                  had chemistry
+                </h2>
+                <p className="text-xs sm:text-sm text-white/75 mt-3">
+                  So, what&apos;s your bond status?
+                </p>
+                <span className="inline-block mt-6 px-4 py-1.5 rounded-full bg-white/10 border border-white/20 font-mono text-[10px] tracking-[0.2em] uppercase text-white/90 animate-pulse">
+                  Tap to reveal
+                </span>
+              </div>
+            </motion.div>
+          ) : (
+            /* BEAT 2 — GRAND BOND STATUS REVEAL (Reference 4 Right Panel) */
+            <motion.div
+              key="reveal"
+              initial={forPDF ? false : { opacity: 0, scale: 0.92 }}
+              animate={{ opacity: 1, scale: 1 }}
+              transition={{ duration: 0.65, ease: [0.22, 1, 0.36, 1] }}
+              className="flex-1 w-full flex flex-col items-center justify-between"
+            >
+              <div>
+                <p className="text-xs font-medium text-white/75">Your bond status</p>
+                <h2
+                  className="font-display font-black text-2xl sm:text-3xl tracking-tight mt-1.5 leading-tight"
+                  style={{ color: theme.headlineColor }}
+                >
+                  {theme.title}
+                </h2>
+              </div>
 
-      {/* Type Card */}
-      <motion.div
-        className="w-full max-w-[85%] z-10"
-        animate={isRevealed ? { scale: [1, 1.05, 1] } : {}}
-        transition={{ duration: 0.3 }}
-      >
-        <motion.div 
-          className={`p-6 rounded-xl text-center relative overflow-hidden transition-all duration-500 border-l-4 bg-[#202c33]`}
-          animate={{ 
-            borderColor: currentTheme.color,
-          }}
-        >
-          <motion.div 
-            key={isRevealed ? "revealed" : "analyzing"}
-            initial={{ opacity: 0, y: 10 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -10 }}
-            className="text-4xl mb-3"
-          >
-            {currentTheme.emoji}
-          </motion.div>
-          
-          <motion.h2 
-            key={`title-${isRevealed}`}
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            className="text-2xl font-black mb-2 text-[#e9edef]"
-          >
-            {currentTheme.title}
-          </motion.h2>
-
-          <AnimatePresence mode="wait">
-            {isRevealed && (
-              <motion.p 
-                initial={{ opacity: 0, height: 0 }}
-                animate={{ opacity: 1, height: "auto" }}
-                className="text-[#d1d7db] font-medium text-sm leading-relaxed"
+              {/* Hero 3D Liquid-Chrome Charm */}
+              <motion.div
+                initial={forPDF ? false : { scale: 0.55, rotate: -14, opacity: 0 }}
+                animate={{ scale: 1, rotate: 0, opacity: 1 }}
+                transition={{ type: "spring", stiffness: 190, damping: 16, delay: 0.1 }}
+                className="relative my-auto w-[62%] max-w-[215px]"
               >
-                {currentTheme.description}
-              </motion.p>
-            )}
-          </AnimatePresence>
-        </motion.div>
-      </motion.div>
-    </div>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={theme.charm}
+                  alt={theme.title}
+                  className={`w-full h-auto object-contain drop-shadow-[0_24px_38px_rgba(0,0,0,0.65)] ${
+                    forPDF ? "" : "animate-chrome-float"
+                  }`}
+                />
+              </motion.div>
+
+              {/* Score Pill + Editorial Summary */}
+              <div className="flex flex-col items-center gap-2.5 max-w-[285px]">
+                <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-white/[0.08] border border-white/15 font-mono text-xs text-white">
+                  <span className="text-[#2eff8a] font-bold">{displayScore}/100</span>
+                  <span className="text-white/40">·</span>
+                  <span className="text-white/75 text-[10px] tracking-widest uppercase">
+                    CHEMISTRY
+                  </span>
+                </div>
+                <p className="text-xs sm:text-sm text-white/80 leading-relaxed">
+                  {theme.description}
+                </p>
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
+      </div>
+    </StoryCardShell>
   );
 };
 

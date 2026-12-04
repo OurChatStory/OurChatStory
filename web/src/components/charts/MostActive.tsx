@@ -1,65 +1,104 @@
+"use client";
+
 import React from "react";
 import { motion } from "framer-motion";
 import { ChatData } from "@/types/chat";
-
-const MotionDiv = motion.div;
-const MotionP = motion.p;
+import { StoryCardShell } from "../v6/StoryCardShell";
 
 interface MostActiveProps {
   drawData: ChatData;
+  forPDF?: boolean;
+  onPop?: () => void;
 }
 
-const MostActive = ({ drawData }: MostActiveProps) => {
+/**
+ * Slide 03 — First Spark / Conversation Starter (Direct homage to Reference 2, Card 2).
+ * Deep obsidian studio backdrop, ultraviolet radial aura, glowing wide display name,
+ * and interactive levitating 3D liquid-chrome lightning bolt.
+ */
+const MostActive: React.FC<MostActiveProps> = ({ drawData, forPDF = false, onPop }) => {
+  const starter = drawData.who_texts_first || drawData.members?.[0] || "Someone";
+  const pct =
+    typeof drawData.who_texts_first_percent === "number" &&
+    drawData.who_texts_first_percent > 0 &&
+    drawData.who_texts_first_percent <= 100
+      ? Math.round(drawData.who_texts_first_percent)
+      : null;
+
   return (
-    <div className="flex flex-col items-center justify-center gap-[4vh] w-full h-[78vh] bg-[#111b21] rounded-2xl p-8 pb-[10vh] relative overflow-hidden">
-      {/* Background Blobs */}
-      <MotionDiv
-        className="absolute -top-[10%] -right-[10%] w-[300px] h-[300px] rounded-full opacity-[0.02]"
-        style={{ backgroundColor: "#f59e0b" }}
-        animate={{ scale: [1, 1.1, 1], opacity: [0.3, 0.5, 0.3] }}
-        transition={{ duration: 10, repeat: Infinity }}
-      />
-      <MotionDiv
-        className="absolute -bottom-[5%] -left-[5%] w-[200px] h-[200px] rounded-full opacity-[0.02]"
-        style={{ backgroundColor: "#ffffff" }}
-        animate={{ y: [0, -20, 0] }}
-        transition={{ duration: 8, repeat: Infinity }}
+    <StoryCardShell bgColor="#0a0a11" forPDF={forPDF}>
+      {/* Ultraviolet Studio Spotlight */}
+      <div
+        aria-hidden="true"
+        className={`absolute inset-0 bg-[radial-gradient(circle_at_50%_48%,rgba(124,77,255,0.52),rgba(76,141,255,0.16)_46%,transparent_74%)] ${
+          forPDF ? "" : "animate-aura-pulse"
+        }`}
       />
 
-      <MotionP
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ delay: 0.2 }}
-        className="text-[#8696a0] text-sm font-bold uppercase tracking-widest z-10"
-      >
-        Conversation Starter
-      </MotionP>
+      <div className="relative z-10 flex-1 flex flex-col items-center justify-between pt-16 pb-24 px-6 text-center">
+        {/* Top Eyebrow & Wide Glowing Name */}
+        <motion.div
+          initial={forPDF ? false : { opacity: 0, y: -14 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.55 }}
+          className="w-full"
+        >
+          <p className="font-mono text-[11px] tracking-[0.26em] uppercase text-[#b8c4ff]">
+            FIRST SPARK
+          </p>
+          <h2 className="font-display font-extrabold text-3xl sm:text-4xl tracking-tight text-violet-glow mt-2 break-words leading-tight">
+            {starter}
+          </h2>
+        </motion.div>
 
-      <MotionDiv
-        initial={{ scale: 0.8, opacity: 0 }}
-        animate={{ scale: 1, opacity: 1 }}
-        transition={{ delay: 0.4, type: "spring", bounce: 0.5 }}
-        className="z-10 flex flex-col items-center text-center"
-      >
-        <p className="text-5xl text-[#f59e0b] font-black leading-tight tracking-tight mb-2">
-          {drawData.who_texts_first}
-        </p>
-        <p className="text-[#e9edef] text-xl font-medium">
-          usually texts first
-        </p>
-      </MotionDiv>
+        {/* Centerpiece: Interactive 3D Liquid-Chrome Lightning Bolt */}
+        <motion.button
+          type="button"
+          onClick={(e) => {
+            e.stopPropagation();
+            onPop?.();
+          }}
+          initial={forPDF ? false : { scale: 0.55, opacity: 0, rotate: -14 }}
+          animate={{ scale: 1, opacity: 1, rotate: 0 }}
+          whileHover={forPDF ? undefined : { scale: 1.09, rotate: 4 }}
+          whileTap={forPDF ? undefined : { scale: 0.9, rotate: -8 }}
+          transition={{ type: "spring", stiffness: 220, damping: 15, delay: 0.18 }}
+          className="relative my-auto w-[48%] max-w-[178px] cursor-pointer focus:outline-none"
+          aria-label="Interactive 3D chrome lightning bolt"
+        >
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src="/assets/v6/chrome-bolt.png"
+            alt="3D chrome lightning bolt"
+            className={`w-full h-auto object-contain drop-shadow-[0_24px_38px_rgba(124,77,255,0.45)] ${
+              forPDF ? "" : "animate-chrome-float"
+            }`}
+          />
+        </motion.button>
 
-      <MotionDiv
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ delay: 1.5 }}
-        className="bg-[#202c33] p-6 rounded-lg border-l-4 border-[#f59e0b] max-w-[85%] z-10"
-      >
-        <p className="text-[#d1d7db] text-md text-left">
-          {drawData.who_texts_first} is the real MVP keeping the chat alive. ⚡
-        </p>
-      </MotionDiv>
-    </div>
+        {/* Bottom Statement */}
+        <motion.div
+          initial={forPDF ? false : { opacity: 0, y: 16 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.4, duration: 0.55 }}
+          className="max-w-[270px]"
+        >
+          {pct ? (
+            <p className="text-xl font-medium text-white leading-snug">
+              Texted first <span className="font-display font-bold text-[#b8c4ff]">{pct}%</span>
+              <br />
+              of the time
+            </p>
+          ) : (
+            <p className="text-lg font-medium text-white leading-snug">
+              Broke the silence first,
+              <br />
+              <span className="text-[#b8c4ff]">more than anyone else.</span>
+            </p>
+          )}
+        </motion.div>
+      </div>
+    </StoryCardShell>
   );
 };
 

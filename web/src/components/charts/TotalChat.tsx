@@ -1,66 +1,97 @@
 "use client";
 
+import React from "react";
 import { motion } from "framer-motion";
 import CountUp from "react-countup";
 import { ChatData } from "@/types/chat";
+import { StoryCardShell } from "../v6/StoryCardShell";
+import { formatCompactNumber, formatTopPercent } from "@/utils/parser";
 
-interface ChartProps {
+interface TotalChatProps {
   drawData: ChatData;
+  forPDF?: boolean;
 }
 
-const TotalChat: React.FC<ChartProps> = ({ drawData }) => {
+/**
+ * Slide 02 — Total Messages.
+ * Minimalist artistic poster: deep obsidian void + radiant thermal bloom behind
+ * monumental condensed typography. Zero boxes, zero rings.
+ */
+const TotalChat: React.FC<TotalChatProps> = ({ drawData, forPDF = false }) => {
+  const total = drawData.total_no_of_chats || 0;
+  const topPercentStr = formatTopPercent(drawData.top_percent);
+  const digits = String(total).length;
+  const numberSize =
+    digits >= 6
+      ? "text-[74px]"
+      : digits >= 5
+      ? "text-[88px]"
+      : digits >= 4
+      ? "text-[106px]"
+      : "text-[132px]";
+
   return (
-    <div className="flex flex-col items-center justify-center gap-[4vh] w-full h-[78vh] bg-[#111b21] rounded-2xl p-8 pb-[10vh] relative overflow-hidden">
-      {/* Background Elements */}
-      <motion.div
-        className="absolute -top-[10%] -right-[10%] w-[300px] h-[300px] rounded-full opacity-[0.02]"
-        style={{ backgroundColor: "#3b82f6" }}
-        animate={{ scale: [1, 1.1, 1], opacity: [0.3, 0.5, 0.3] }}
-        transition={{ duration: 10, repeat: Infinity }}
-      />
-      <motion.div
-        className="absolute -bottom-[5%] -left-[5%] w-[200px] h-[200px] rounded-full opacity-[0.02]"
-        style={{ backgroundColor: "#3b82f6" }}
-        animate={{ y: [0, -20, 0] }}
-        transition={{ duration: 8, repeat: Infinity }}
+    <StoryCardShell bgColor="#07070b" forPDF={forPDF}>
+      {/* Sculpted Thermal Heat Bloom behind the number */}
+      <div
+        aria-hidden="true"
+        className={`absolute inset-0 ${forPDF ? "" : "animate-aura-pulse"}`}
+        style={{
+          background:
+            "radial-gradient(ellipse 78% 42% at 50% 48%, rgba(255,94,87,0.42) 0%, rgba(46,255,138,0.24) 36%, rgba(76,141,255,0.22) 60%, rgba(124,77,255,0.14) 76%, transparent 92%)",
+          filter: "blur(26px)",
+        }}
       />
 
-      <motion.p
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ delay: 0.2 }}
-        className="text-[#8696a0] text-sm font-bold uppercase tracking-[0.2em] z-10"
-      >
-        Total Messages
-      </motion.p>
+      <div className="relative z-10 flex-1 flex flex-col items-center justify-between pt-20 pb-24 px-7 text-center">
+        {/* Quiet top label */}
+        <motion.p
+          initial={forPDF ? false : { opacity: 0, y: -10 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.5 }}
+          className="font-mono text-[10px] tracking-[0.28em] uppercase text-white/55"
+        >
+          TOTAL MESSAGES
+        </motion.p>
 
-      <motion.div
-        initial={{ scale: 0.8, opacity: 0 }}
-        animate={{ scale: 1, opacity: 1 }}
-        transition={{ delay: 0.4, type: "spring", bounce: 0.5 }}
-        className="z-10 flex flex-col items-center"
-      >
-        <p className="text-6xl text-[#3b82f6] font-black leading-none tracking-tight">
-          <CountUp end={drawData.total_no_of_chats || 0} duration={2.5} separator="," />
-        </p>
-        <p className="text-[#e9edef] text-xl font-medium mt-2">messages sent</p>
-      </motion.div>
-
-      <motion.div
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ delay: 1.5 }}
-        className="bg-[#202c33] p-6 rounded-lg border-l-4 border-[#3b82f6] max-w-[85%] z-10"
-      >
-        <p className="text-[#d1d7db] text-md text-left leading-relaxed">
-          That puts you in the top{" "}
-          <span className="text-[#3b82f6] font-bold text-lg">
-            {parseFloat(String(drawData.top_percent * 100)).toFixed(drawData.top_percent < 0.001 ? 4 : 2)}%
+        {/* Monumental Typographic Centerpiece */}
+        <motion.div
+          initial={forPDF ? false : { scale: 0.86, opacity: 0 }}
+          animate={{ scale: 1, opacity: 1 }}
+          transition={{ duration: 0.75, delay: 0.12, ease: [0.22, 1, 0.36, 1] }}
+          className="my-auto flex flex-col items-center"
+        >
+          <span
+            className={`font-condensed leading-[0.86] tracking-[-0.02em] text-white ${numberSize}`}
+            style={{
+              textShadow:
+                "0 0 32px rgba(255,255,255,0.32), 0 0 70px rgba(76,141,255,0.45)",
+            }}
+          >
+            {forPDF ? (
+              formatCompactNumber(total)
+            ) : (
+              <CountUp end={total} duration={1.7} separator="," />
+            )}
           </span>
-          {" "}of texters worldwide! 🌍
-        </p>
-      </motion.div>
-    </div>
+          <span className="font-display font-medium text-base tracking-wide text-white/80 mt-4">
+            messages in 2026
+          </span>
+        </motion.div>
+
+        {/* Single quiet unboxed line */}
+        <motion.p
+          initial={forPDF ? false : { opacity: 0, y: 12 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.45, duration: 0.55 }}
+          className="text-sm text-white/75 max-w-[240px] leading-relaxed"
+        >
+          Top{" "}
+          <span className="font-semibold text-white">{topPercentStr}%</span> of
+          texters worldwide.
+        </motion.p>
+      </div>
+    </StoryCardShell>
   );
 };
 
