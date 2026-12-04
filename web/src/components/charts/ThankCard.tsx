@@ -1,43 +1,113 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useCallback, useRef, useState } from "react";
 import { motion } from "framer-motion";
+import * as htmlToImage from "html-to-image";
 import { HiShare } from "react-icons/hi";
 import { FaTwitter, FaInstagram, FaCoffee } from "react-icons/fa";
 import { IoRefresh, IoSparkles } from "react-icons/io5";
 import { ChatData } from "@/types/chat";
 import { StoryCardShell } from "../v6/StoryCardShell";
-import { ThermalAurora } from "../v6/ThermalAurora";
-import { BrandLogo } from "../v6/BrandLogo";
+import {
+  SUMMARY_THEMES,
+  SummaryPoster,
+  SummaryThemeId,
+} from "../v6/SummaryPoster";
 import SupportersModal from "../SupportersModal";
 import { BMC_TOKEN } from "@/lib/constants";
 import { BMCSupporterData, BMCSubscriptionData, Supporter } from "@/types/supporters";
-import { activeTime, formatCompactNumber } from "@/utils/parser";
+import { sendEvent } from "@/lib/analytics";
 
 interface ThankCardProps {
   drawData: ChatData;
   isDemo?: boolean;
-  onSharePDF?: () => void;
   onUnwrapAnother?: () => void;
-  forPDF?: boolean;
-  isSharing?: boolean;
+  onPop?: () => void;
+  onNotify?: (msg: string) => void;
 }
 
 /**
- * Slide 13 — Airy, Uncrowded Finale Poster.
- * Clean typographic summary + single white primary CTA + quiet footer links.
+ * Slide 13 — Spotify-Wrapped-Style Shareable Summary Finale.
+ * Displays a crisp, theme-switchable 9:16 Summary Poster that exports cleanly as a PNG,
+ * with tactile theme swatches and quiet support/social actions underneath.
  */
 const ThankCard: React.FC<ThankCardProps> = ({
   drawData,
   isDemo = false,
-  onSharePDF,
   onUnwrapAnother,
-  forPDF = false,
-  isSharing = false,
+  onPop,
+  onNotify,
 }) => {
+  const [themeId, setThemeId] = useState<SummaryThemeId>("thermal");
+  const [isExporting, setIsExporting] = useState(false);
   const [showSupporters, setShowSupporters] = useState(false);
   const [supporters, setSupporters] = useState<Supporter[]>([]);
-  const [loading, setLoading] = useState(false);
+  const [loadingSupporters, setLoadingSupporters] = useState(false);
+
+  const exportPosterRef = useRef<HTMLDivElement>(null);
+
+  const activeTheme =
+    SUMMARY_THEMES.find((t) => t.id === themeId) || SUMMARY_THEMES[0];
+
+  const handleSharePNG = useCallback(async () => {
+    if (!exportPosterRef.current || isExporting) return;
+    setIsExporting(true);
+
+    try {
+      const blob = await htmlToImage.toBlob(exportPosterRef.current, {
+        pixelRatio: 3,
+        width: 360,
+        height: 540,
+        cacheBust: true,
+        backgroundColor: activeTheme.bg,
+      });
+
+      if (!blob) throw new Error("Could not generate summary PNG");
+
+      const memberSlug = (drawData.members || ["chat"])
+        .slice(0, 2)
+        .join("-")
+        .replace(/[^a-zA-Z0-9-]/g, "");
+      const filename = `whatsapp-wrapped-${memberSlug || "summary"}-2026.png`;
+      const file = new File([blob], filename, { type: "image/png" });
+
+      if (navigator.canShare && navigator.canShare({ files: [file] })) {
+        await navigator.share({
+          title: "WhatsApp Wrapped 2026 | OurChatStory",
+          text: "Check out our 2026 #WhatsAppWrapped made with OurChatStory.co!",
+          files: [file],
+        });
+      } else {
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+        onNotify?.("Saved summary PNG");
+      }
+
+      sendEvent("summary_png_share", {
+        theme: themeId,
+        members_count: drawData.members?.length ?? 0,
+        is_group: drawData.group,
+      });
+    } catch (err) {
+      console.error("Error sharing summary PNG:", err);
+      onNotify?.("Could not export summary");
+    } finally {
+      setIsExporting(false);
+    }
+  }, [
+    activeTheme.bg,
+    drawData.group,
+    drawData.members,
+    isExporting,
+    onNotify,
+    themeId,
+  ]);
 
   const fetchSupporters = async (e: React.MouseEvent) => {
     e.stopPropagation();
@@ -46,7 +116,7 @@ const ThankCard: React.FC<ThankCardProps> = ({
       return;
     }
 
-    setLoading(true);
+    setLoadingSupporters(true);
     try {
       const headers = { Authorization: `Bearer ${BMC_TOKEN}` };
       const [supportersRes, subscriptionsRes] = await Promise.all([
@@ -81,172 +151,188 @@ const ThankCard: React.FC<ThankCardProps> = ({
     } catch (error) {
       console.error("Error fetching supporters:", error);
     } finally {
-      setLoading(false);
+      setLoadingSupporters(false);
       setShowSupporters(true);
     }
   };
 
-  const memberLabel = drawData.group
-    ? `${drawData.members?.length || 0} Members`
-    : (drawData.members || []).slice(0, 2).map((m) => m.split(" ")[0]).join(" × ");
-
   return (
-    <StoryCardShell bgColor="#06060a" forPDF={forPDF} hideWatermark={false}>
-      <div className="absolute inset-0 z-0">
-        <ThermalAurora variant="finale" interactive={!forPDF} staticMode={forPDF} />
-        <div
-          aria-hidden="true"
-          className="absolute inset-0 bg-gradient-to-b from-[#06060a]/72 via-[#06060a]/58 to-[#06060a]/92"
-        />
-      </div>
+    <StoryCardShell bgColor="#06060a" hideWatermark>
+      {/* Subtle Ambient Backdrop Matching Selected Theme */}
+      <div
+        aria-hidden="true"
+        className="absolute inset-0 opacity-30 transition-all duration-500"
+        style={activeTheme.backdropStyle}
+      />
+      <div
+        aria-hidden="true"
+        className="absolute inset-0 bg-gradient-to-b from-[#06060a]/80 via-[#06060a]/72 to-[#06060a]/96"
+      />
 
       <div
-        className="relative z-10 flex-1 flex flex-col items-center justify-center pt-14 pb-14 px-7 text-center"
+        className="relative z-10 flex-1 flex flex-col items-center justify-center pt-14 pb-6 px-5"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="w-full flex-1 max-h-[540px] flex flex-col items-center justify-between">
-        {/* Top Minimal Brand + Names */}
-        <motion.div
-          initial={forPDF ? false : { opacity: 0, y: -12 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.5 }}
-          className="flex flex-col items-center"
-        >
-          <BrandLogo size={42} className="mb-3" />
-          <p className="font-mono text-[10px] tracking-[0.26em] uppercase text-white/60">
-            WHATSAPP WRAPPED 2026
-          </p>
-          <h2 className="font-display font-bold text-2xl sm:text-3xl text-white tracking-tight mt-2">
-            That&apos;s a wrap.
-          </h2>
-          <p className="text-sm text-white/75 mt-1.5">{memberLabel}</p>
-        </motion.div>
+        <div className="w-full flex-1 max-h-[600px] flex flex-col items-center justify-between gap-3.5">
+          {/* Interactive Shareable Summary Poster Preview */}
+          <motion.div
+            key={themeId}
+            initial={{ opacity: 0.75, scale: 0.97 }}
+            animate={{ opacity: 1, scale: 1 }}
+            transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
+            className="w-full max-w-[310px] aspect-[2/3] max-h-[415px] rounded-[22px] shadow-[0_24px_60px_rgba(0,0,0,0.75)] border border-white/15 overflow-hidden"
+          >
+            <SummaryPoster drawData={drawData} theme={activeTheme} compact />
+          </motion.div>
 
-        {/* Unboxed Hairline Metric Strip */}
-        <div className="w-full py-5 border-y border-white/15 grid grid-cols-3 gap-2">
-          <div>
-            <span className="font-condensed text-3xl leading-none text-white block">
-              {formatCompactNumber(drawData.total_no_of_chats || 0)}
-            </span>
-            <span className="font-mono text-[9px] text-white/50 uppercase tracking-widest mt-1.5 block">
-              Messages
-            </span>
-          </div>
-          <div className="border-x border-white/12">
-            <span className="font-condensed text-3xl leading-none text-white block">
-              {activeTime(drawData.most_active_hour?.hour ?? 14)}
-            </span>
-            <span className="font-mono text-[9px] text-white/50 uppercase tracking-widest mt-1.5 block">
-              Peak Hour
-            </span>
-          </div>
-          <div>
-            <span className="font-condensed text-3xl leading-none text-white block">
-              {drawData.group
-                ? `${drawData.total_days_talked ?? 0}d`
-                : `${Math.round(drawData.friendship_score ?? 75)}%`}
-            </span>
-            <span className="font-mono text-[9px] text-white/50 uppercase tracking-widest mt-1.5 block">
-              {drawData.group ? "Active" : "Bond"}
-            </span>
-          </div>
-        </div>
-
-        {/* Clean Action Stack — Demo shows Make Your Own; Real shows Share PDF */}
-        <div className="w-full flex flex-col gap-3">
-          {isDemo && onUnwrapAnother && !forPDF ? (
-            <button
-              type="button"
-              onClick={onUnwrapAnother}
-              className="w-full py-3.5 px-5 rounded-full bg-white text-[#06060a] font-semibold text-sm flex items-center justify-center gap-2 hover:scale-[1.02] active:scale-[0.98] transition-transform shadow-[0_10px_30px_rgba(255,255,255,0.22)] cursor-pointer"
-            >
-              <IoSparkles size={15} className="text-[#7c4dff]" />
-              Make your own Wrapped
-            </button>
-          ) : (
-            <>
-              {onSharePDF && !forPDF && (
+          {/* Spotify-Style Theme Switcher Dots */}
+          <div className="flex items-center gap-3">
+            {SUMMARY_THEMES.map((t) => {
+              const selected = t.id === themeId;
+              return (
                 <button
+                  key={t.id}
                   type="button"
-                  onClick={isSharing ? undefined : onSharePDF}
-                  disabled={isSharing}
-                  className="w-full py-3.5 px-5 rounded-full bg-white text-[#06060a] font-semibold text-sm flex items-center justify-center gap-2 hover:scale-[1.02] active:scale-[0.98] transition-transform shadow-[0_10px_30px_rgba(255,255,255,0.22)] cursor-pointer disabled:opacity-75"
+                  onClick={() => {
+                    setThemeId(t.id);
+                    onPop?.();
+                  }}
+                  aria-label={`${t.label} theme`}
+                  title={t.label}
+                  className={`w-6 h-6 rounded-full p-[2px] transition-transform cursor-pointer ${
+                    selected
+                      ? "scale-115 ring-2 ring-white ring-offset-2 ring-offset-[#06060a]"
+                      : "opacity-70 hover:opacity-100 hover:scale-105"
+                  }`}
                 >
-                  {isSharing ? (
-                    <>
-                      <div className="w-4 h-4 border-2 border-[#06060a] border-t-transparent rounded-full animate-spin" />
-                      Exporting PDF...
-                    </>
-                  ) : (
-                    <>
-                      <HiShare size={16} />
-                      Share full story (PDF)
-                    </>
-                  )}
+                  <span
+                    className="block w-full h-full rounded-full"
+                    style={{ background: t.swatch }}
+                  />
                 </button>
-              )}
+              );
+            })}
+          </div>
 
-              {onUnwrapAnother && !forPDF && (
+          {/* Primary Share / Demo CTA */}
+          <div className="w-full max-w-[310px] flex flex-col gap-2">
+            {isDemo && onUnwrapAnother ? (
+              <div className="flex items-center gap-2">
                 <button
                   type="button"
                   onClick={onUnwrapAnother}
-                  className="w-full py-2.5 px-5 rounded-full bg-white/[0.08] hover:bg-white/[0.14] border border-white/15 text-white text-xs font-semibold flex items-center justify-center gap-2 transition-colors cursor-pointer"
+                  className="flex-1 py-3 px-4 rounded-full bg-white text-[#06060a] font-semibold text-xs sm:text-sm flex items-center justify-center gap-1.5 hover:scale-[1.02] active:scale-[0.98] transition-transform shadow-[0_10px_28px_rgba(255,255,255,0.2)] cursor-pointer"
                 >
-                  <IoRefresh size={14} />
-                  Unwrap another chat
+                  <IoSparkles size={14} className="text-[#7c4dff]" />
+                  Make your own
                 </button>
-              )}
-            </>
-          )}
-        </div>
+                <button
+                  type="button"
+                  onClick={handleSharePNG}
+                  disabled={isExporting}
+                  className="py-3 px-4 rounded-full bg-white/10 hover:bg-white/16 border border-white/15 text-white font-semibold text-xs flex items-center justify-center gap-1.5 transition-colors cursor-pointer disabled:opacity-60"
+                >
+                  <HiShare size={14} />
+                  {isExporting ? "..." : "PNG"}
+                </button>
+              </div>
+            ) : (
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={handleSharePNG}
+                  disabled={isExporting}
+                  className="flex-1 py-3 px-5 rounded-full bg-white text-[#06060a] font-semibold text-sm flex items-center justify-center gap-2 hover:scale-[1.02] active:scale-[0.98] transition-transform shadow-[0_10px_28px_rgba(255,255,255,0.2)] cursor-pointer disabled:opacity-70"
+                >
+                  {isExporting ? (
+                    <>
+                      <div className="w-4 h-4 border-2 border-[#06060a] border-t-transparent rounded-full animate-spin" />
+                      Saving PNG...
+                    </>
+                  ) : (
+                    <>
+                      <HiShare size={15} />
+                      Share summary
+                    </>
+                  )}
+                </button>
+                {onUnwrapAnother && (
+                  <button
+                    type="button"
+                    onClick={onUnwrapAnother}
+                    aria-label="Unwrap another chat"
+                    title="Unwrap another chat"
+                    className="w-11 h-11 rounded-full bg-white/10 hover:bg-white/16 border border-white/15 text-white flex items-center justify-center transition-colors cursor-pointer flex-shrink-0"
+                  >
+                    <IoRefresh size={16} />
+                  </button>
+                )}
+              </div>
+            )}
+          </div>
 
-        {/* Quiet Minimal Support & Social Footer */}
-        <div className="flex flex-col items-center gap-3">
-          <div className="flex items-center gap-4 text-xs text-white/75">
+          {/* Quiet Support + Social Strip */}
+          <div className="flex items-center gap-3 text-[11px] text-white/65">
             <a
               href="https://www.buymeacoffee.com/whatsappwrapped"
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-1.5 hover:text-[#ffdd00] transition-colors font-medium"
+              className="inline-flex items-center gap-1 hover:text-[#ffdd00] transition-colors"
             >
-              <FaCoffee size={12} /> Support us
+              <FaCoffee size={11} /> Support
             </a>
-            {!forPDF && (
-              <>
-                <span className="text-white/25">·</span>
-                <button
-                  type="button"
-                  onClick={fetchSupporters}
-                  disabled={loading}
-                  className="hover:text-white transition-colors cursor-pointer disabled:opacity-50"
-                >
-                  {loading ? "Loading..." : "Supporters"}
-                </button>
-              </>
-            )}
-          </div>
-
-          <div className="flex items-center gap-3">
+            <span className="text-white/25">·</span>
+            <button
+              type="button"
+              onClick={fetchSupporters}
+              disabled={loadingSupporters}
+              className="hover:text-white transition-colors cursor-pointer disabled:opacity-50"
+            >
+              {loadingSupporters ? "Loading..." : "Supporters"}
+            </button>
+            <span className="text-white/25">·</span>
             <a
               href="https://twitter.com/ourchatstory"
               target="_blank"
               rel="noopener noreferrer"
               aria-label="Twitter"
-              className="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-white transition-colors"
+              className="hover:text-white transition-colors"
             >
-              <FaTwitter size={13} />
+              <FaTwitter size={12} />
             </a>
             <a
               href="https://www.instagram.com/ourchatstory.co/"
               target="_blank"
               rel="noopener noreferrer"
               aria-label="Instagram"
-              className="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-white transition-colors"
+              className="hover:text-white transition-colors"
             >
-              <FaInstagram size={13} />
+              <FaInstagram size={12} />
             </a>
           </div>
         </div>
+      </div>
+
+      {/* Off-Screen Full-Resolution 1080x1620 (360x540 @ 3x) Summary Export Node */}
+      <div
+        aria-hidden="true"
+        style={{
+          position: "fixed",
+          left: "-9999px",
+          top: 0,
+          pointerEvents: "none",
+        }}
+      >
+        <div
+          ref={exportPosterRef}
+          style={{
+            width: "360px",
+            height: "540px",
+            overflow: "hidden",
+            backgroundColor: activeTheme.bg,
+          }}
+        >
+          <SummaryPoster drawData={drawData} theme={activeTheme} />
         </div>
       </div>
 
@@ -254,7 +340,7 @@ const ThankCard: React.FC<ThankCardProps> = ({
         isOpen={showSupporters}
         onClose={() => setShowSupporters(false)}
         supporters={supporters}
-        loading={loading}
+        loading={loadingSupporters}
       />
     </StoryCardShell>
   );

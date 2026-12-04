@@ -148,7 +148,7 @@ const jsonLd = {
       operatingSystem: "Any (Web, iOS, Android PWA)",
       browserRequirements: "Requires JavaScript. Works on Chrome, Safari, Firefox, Edge.",
       description:
-        "Free, open-source WhatsApp Wrapped generator that turns exported WhatsApp .zip and .txt chats into 13 shareable 2026 story cards and a downloadable PDF—with zero database and zero data retention.",
+        "Free, open-source WhatsApp Wrapped generator that turns exported WhatsApp .zip and .txt chats into 13 shareable 2026 story cards and a Spotify-style summary PNG—with zero database and zero data retention.",
       image: "https://ourchatstory.co/og-whatsapp-wrapped-2026.png",
       screenshot: "https://ourchatstory.co/og-whatsapp-wrapped-2026.png",
       offers: {
@@ -165,7 +165,7 @@ const jsonLd = {
         "Custom chat word cloud and top 5 emojis",
         "1:1 bond chemistry score and relationship status",
         "Custom Chat Place card matched to your texting habits",
-        "Single-card 9:16 PNG share and multi-page PDF export",
+        "Spotify-style shareable summary PNG with switchable themes & individual story card PNGs",
         "100% private in-memory processing with zero database",
       ],
       publisher: { "@id": "https://ourchatstory.co/#organization" },
@@ -220,7 +220,7 @@ const jsonLd = {
           name: "Can I share or download my WhatsApp Wrapped?",
           acceptedAnswer: {
             "@type": "Answer",
-            text: "Yes. You can save or share any individual 9:16 card as a high-resolution PNG for Instagram Stories or WhatsApp Status, or export your entire 2026 WhatsApp Wrapped as a multi-page PDF.",
+            text: "Yes. You can save or share any individual 9:16 card as a high-resolution PNG, or customize and share your Spotify-style 2026 WhatsApp Wrapped summary card as a PNG for Instagram Stories or WhatsApp Status.",
           },
         },
       ],
