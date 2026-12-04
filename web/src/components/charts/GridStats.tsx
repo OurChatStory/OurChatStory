@@ -1,115 +1,116 @@
+"use client";
+
+import React from "react";
 import { motion } from "framer-motion";
 import { ChatData } from "@/types/chat";
-
-const MotionDiv = motion.div;
+import { StoryCardShell } from "../v6/StoryCardShell";
+import { formatSessionDuration } from "@/utils/parser";
 
 interface GridStatsProps {
   drawData: ChatData;
+  forPDF?: boolean;
 }
 
-const GridStats = ({ drawData }: GridStatsProps) => {
-  const stats = [
+/**
+ * Slide 06 — Chat Highlights.
+ * Editorial Swiss typographic poster (replaces the old 2x2 boxed grid).
+ * Four spacious hairline bands with oversized condensed numerals and quiet labels.
+ */
+const GridStats: React.FC<GridStatsProps> = ({ drawData, forPDF = false }) => {
+  const session = formatSessionDuration(drawData.longest_session?.total_time || 0);
+  const avgReply = Math.round((drawData.longest_session?.avg_reply_time || 0) * 10) / 10;
+
+  const rows = [
     {
-      label: "Days Active",
-      value: drawData.total_days_talked,
-      unit: "days",
-      subtext: "kept the streak alive",
-      color: "#25d366",
+      figure: String(drawData.total_days_talked ?? 0),
+      unit: "d",
+      label: "Days talked",
+      accent: "#2eff8a",
     },
     {
-      label: "Most Active Day",
-      value: drawData.most_active_day?.day?.substring(0, 3) || "N/A",
+      figure: (drawData.most_active_day?.day || "FRI").substring(0, 3).toUpperCase(),
       unit: "",
-      subtext: "was the vibe",
-      color: "#34b7f1",
+      label: "Busiest day",
+      accent: "#4c8dff",
     },
     {
-      label: "Longest Session",
-      value:
-        drawData.longest_session?.total_time > 120 * 60
-          ? parseInt(String(drawData.longest_session.total_time / (60 * 60)))
-          : parseInt(String(drawData.longest_session?.total_time / 60)),
-      unit:
-        drawData.longest_session?.total_time > 120 * 60 ? "hrs" : "mins",
-      subtext: "non-stop chatting",
-      color: "#a855f7",
+      figure: String(session.value),
+      unit: session.unit === "hrs" ? "h" : "m",
+      label: "Longest streak",
+      accent: "#b8c4ff",
     },
     {
-      label: "Avg Reply Time",
-      value: Math.round((drawData.longest_session?.avg_reply_time || 0) * 10) / 10,
-      unit: "sec",
-      subtext: "during peak chats",
-      color: "#f78901",
+      figure: String(avgReply),
+      unit: "s",
+      label: "Avg reply",
+      accent: "#ff6b4a",
     },
   ];
 
-  const container = {
-    hidden: { opacity: 0 },
-    show: {
-      opacity: 1,
-      transition: {
-        staggerChildren: 0.2,
-      },
-    },
-  };
-
-  const item = {
-    hidden: { opacity: 0, y: 20 },
-    show: { opacity: 1, y: 0 },
-  };
-
   return (
-    <div className="flex flex-col items-center justify-center w-full h-[78vh] bg-[#111b21] rounded-2xl p-8 pb-[10vh] relative overflow-hidden">
-      {/* Background Blobs */}
-      <MotionDiv
-        className="absolute -top-[10%] -right-[10%] w-[300px] h-[300px] rounded-full opacity-[0.02]"
-        style={{ backgroundColor: "#25d366" }}
-        animate={{ scale: [1, 1.1, 1], opacity: [0.3, 0.5, 0.3] }}
-        transition={{ duration: 10, repeat: Infinity }}
-      />
-      <MotionDiv
-        className="absolute -bottom-[5%] -left-[5%] w-[200px] h-[200px] rounded-full opacity-[0.02]"
-        style={{ backgroundColor: "#ffffff" }}
-        animate={{ y: [0, -20, 0] }}
-        transition={{ duration: 8, repeat: Infinity }}
+    <StoryCardShell bgColor="#07070c" forPDF={forPDF}>
+      {/* Soft Diagonal Ambient Prism Wash */}
+      <div
+        aria-hidden="true"
+        className="absolute inset-0"
+        style={{
+          background:
+            "radial-gradient(circle at 18% 24%, rgba(124,77,255,0.24), transparent 52%), radial-gradient(circle at 86% 76%, rgba(46,255,138,0.16), transparent 52%)",
+        }}
       />
 
-      <p className="text-[#8696a0] text-sm font-bold uppercase tracking-widest z-10">
-        Chat Highlights
-      </p>
+      <div className="relative z-10 flex-1 flex flex-col justify-between pt-16 pb-24 px-7">
+        {/* Quiet Top Header */}
+        <motion.p
+          initial={forPDF ? false : { opacity: 0, y: -10 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.45 }}
+          className="font-mono text-[10px] tracking-[0.26em] uppercase text-white/50"
+        >
+          BY THE NUMBERS
+        </motion.p>
 
-      <motion.div
-        variants={container}
-        initial="hidden"
-        animate="show"
-        className="grid grid-cols-2 gap-4 w-full z-10 mt-[4vh]"      >
-        {stats.map((stat, index) => (
-          <MotionDiv
-            key={index}
-            variants={item}
-            className="col-span-1 bg-[#202c33] p-6 rounded-xl shadow-lg flex flex-col items-center justify-center min-h-[160px]"
-            style={{ borderTop: `4px solid ${stat.color}` }}
-          >
-            <p className="text-[#8696a0] text-xs font-medium mb-2 uppercase text-center">
-              {stat.label}
-            </p>
-            <div className="flex items-baseline">
-              <p className="text-[#e9edef] text-4xl font-black leading-none">
-                {stat.value}
-              </p>
-              {stat.unit && (
-                <p className="text-[#8696a0] text-sm font-bold ml-1">
-                  {stat.unit}
-                </p>
-              )}
-            </div>
-            <p className="text-[#8696a0] text-xs mt-2 text-center">
-              {stat.subtext}
-            </p>
-          </MotionDiv>
-        ))}
-      </motion.div>
-    </div>
+        {/* Airy Swiss Typographic Rows — Zero Boxes */}
+        <div className="my-auto flex flex-col divide-y divide-white/10">
+          {rows.map((row, idx) => (
+            <motion.div
+              key={row.label}
+              initial={forPDF ? false : { opacity: 0, x: -16 }}
+              animate={{ opacity: 1, x: 0 }}
+              transition={{ delay: 0.1 + idx * 0.1, duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
+              className="py-4.5 flex items-baseline justify-between gap-4"
+            >
+              <div className="flex items-baseline gap-1">
+                <span className="font-condensed text-[56px] leading-[0.86] text-white tracking-tight">
+                  {row.figure}
+                </span>
+                {row.unit && (
+                  <span
+                    className="font-mono text-base font-semibold"
+                    style={{ color: row.accent }}
+                  >
+                    {row.unit}
+                  </span>
+                )}
+              </div>
+
+              <div className="flex items-center gap-2 text-right">
+                <span className="text-sm font-medium text-white/75">
+                  {row.label}
+                </span>
+                <span
+                  aria-hidden="true"
+                  className="w-1.5 h-1.5 rounded-full flex-shrink-0"
+                  style={{ backgroundColor: row.accent }}
+                />
+              </div>
+            </motion.div>
+          ))}
+        </div>
+
+        <div className="h-1" />
+      </div>
+    </StoryCardShell>
   );
 };
 

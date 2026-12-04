@@ -1,4 +1,60 @@
-<svg width="82" height="100" viewBox="0 0 82 100" fill="none" xmlns="http://www.w3.org/2000/svg">
-<path d="M34.7508 100C26.6445 100 20.0222 98.3167 14.8837 94.9502C9.74529 91.5836 5.98007 87.021 3.58804 81.2625C1.19601 75.4596 0 68.9037 0 61.5947C0 56.3677 0.442968 51.2514 1.3289 46.2458C2.25914 41.196 3.61019 36.3677 5.38206 31.7608C7.15393 27.1539 9.36877 22.9236 12.0266 19.0698C14.7287 15.2159 17.8516 11.8715 21.3953 9.03654C24.9834 6.15725 28.9701 3.94241 33.3555 2.39203C37.7852 0.797342 42.6578 0 47.9734 0C58.3832 0 66.6224 3.21152 72.691 9.63455C78.804 16.0576 81.8605 25.5592 81.8605 38.1395C81.8605 42.4363 81.4839 46.9324 80.7309 51.6279C80.0221 56.3234 78.8926 60.9967 77.3422 65.6478C75.7918 70.2547 73.7763 74.6179 71.2957 78.7375C68.8594 82.8571 65.8915 86.5116 62.392 89.701C58.9369 92.8904 54.9059 95.4153 50.299 97.2757C45.7364 99.0919 40.5537 100 34.7508 100ZM35.0166 93.887C39.7121 93.887 43.9424 93.0676 47.7076 91.4286C51.5172 89.7896 54.8837 87.5304 57.8073 84.6512C60.7752 81.7719 63.3223 78.4939 65.4485 74.8173C67.5748 71.1406 69.3245 67.2204 70.6977 63.0565C72.0709 58.8926 73.0897 54.6844 73.7542 50.4319C74.4186 46.1351 74.7508 42.0155 74.7508 38.0731C74.7508 28.1506 72.4474 20.3544 67.8405 14.6844C63.278 9.0144 56.4784 6.1794 47.4419 6.1794C42.7464 6.1794 38.4718 6.9546 34.6179 8.50498C30.8084 10.0111 27.3976 12.1152 24.3854 14.8173C21.4175 17.5194 18.8483 20.6645 16.6777 24.2525C14.5072 27.8405 12.7132 31.6944 11.2957 35.814C9.87818 39.9336 8.81506 44.1639 8.10631 48.505C7.44186 52.8461 7.10963 57.1429 7.10963 61.3953C7.10963 67.8627 8.10631 73.5327 10.0997 78.4053C12.1373 83.278 15.2159 87.0875 19.3355 89.8339C23.4552 92.536 28.6822 93.887 35.0166 93.887Z" fill="black"/>
-<path d="M21.3167 71.1311V32.0568H30.9394L51.7013 59.6421V32.0568H59.0496V71.1311H51.643L28.665 40.5715V71.1311H21.3167Z" fill="black"/>
+<svg width="512" height="512" viewBox="0 0 512 512" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <!-- Deep matte obsidian base -->
+    <radialGradient id="ocs-matte" cx="35%" cy="22%" r="82%">
+      <stop offset="0%" stop-color="#171722" />
+      <stop offset="55%" stop-color="#0b0b10" />
+      <stop offset="100%" stop-color="#050508" />
+    </radialGradient>
+
+    <!-- Hairline brushed silver-graphite rim -->
+    <linearGradient id="ocs-border" x1="48" y1="24" x2="464" y2="488" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.28" />
+      <stop offset="48%" stop-color="#b8c4ff" stop-opacity="0.14" />
+      <stop offset="100%" stop-color="#ffffff" stop-opacity="0.06" />
+    </linearGradient>
+
+    <!-- Primary brushed platinum-ivory metallic sheen -->
+    <linearGradient id="ocs-silver" x1="112" y1="112" x2="360" y2="380" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#ffffff" />
+      <stop offset="55%" stop-color="#e4e6f0" />
+      <stop offset="100%" stop-color="#9ca2b8" />
+    </linearGradient>
+
+    <!-- Subtle smoked pearl-periwinkle secondary interlock -->
+    <linearGradient id="ocs-pearl" x1="190" y1="160" x2="404" y2="396" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#dce4ff" stop-opacity="0.92" />
+      <stop offset="55%" stop-color="#a8b4d8" stop-opacity="0.62" />
+      <stop offset="100%" stop-color="#7c86a8" stop-opacity="0.45" />
+    </linearGradient>
+
+    <!-- Whisper-subtle ambient studio vignette -->
+    <radialGradient id="ocs-glow" cx="56%" cy="54%" r="44%">
+      <stop offset="0%" stop-color="#b8c4ff" stop-opacity="0.12" />
+      <stop offset="100%" stop-color="#06060a" stop-opacity="0" />
+    </radialGradient>
+  </defs>
+
+  <!-- Matte Obsidian Squircle -->
+  <rect x="16" y="16" width="480" height="480" rx="118" fill="url(#ocs-matte)" stroke="url(#ocs-border)" stroke-width="8" />
+
+  <!-- Whisper ambient depth -->
+  <circle cx="272" cy="264" r="200" fill="url(#ocs-glow)" />
+
+  <!-- Back Interlocking Arc ("C" / Secondary Voice Ring) -->
+  <path
+    d="M366 206C352 178 322 158 288 158C239.4 158 200 197.4 200 246C200 294.6 239.4 334 288 334C320 334 348.2 316.8 363.6 291.2L398 310C375.8 349.6 334.6 376 287 376C215.8 376 158 318.2 158 247C158 175.8 215.8 118 287 118C337.2 118 380.6 146.8 401.6 189L366 206Z"
+    fill="url(#ocs-pearl)"
+  />
+
+  <!-- Front Sculptural Dialogue Ring ("O" with subtle architectural tail notch) -->
+  <path
+    fill-rule="evenodd"
+    clip-rule="evenodd"
+    d="M224 136C153.3 136 96 193.3 96 264C96 295.4 107.3 324.2 126.1 346.5L108.5 391.2C106.2 397 111.7 402.8 117.6 400.7L166.4 383.4C184 391.5 203.5 396 224 396C294.7 396 352 338.7 352 268C352 197.3 294.7 136 224 136ZM224 180C177.6 180 140 217.6 140 264C140 310.4 177.6 348 224 348C270.4 348 308 310.4 308 264C308 217.6 270.4 180 224 180Z"
+    fill="url(#ocs-silver)"
+  />
+
+  <!-- Subtle single precision spark dot at intersection -->
+  <circle cx="294" cy="247" r="14" fill="#d6e2ff" opacity="0.92" />
 </svg>

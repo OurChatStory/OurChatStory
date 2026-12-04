@@ -7,7 +7,7 @@ load_dotenv()
 logger = get_logger("app.constants")
 
 MODE = os.getenv("MODE") or "prod"
-YEAR = int(os.getenv("WRAPPED_YEAR")) or 2025
+YEAR = int(os.getenv("WRAPPED_YEAR") or 2026)
 ALLOWED_FILE_TYPES = ["txt", "TXT", "zip", "ZIP"]
 REGEX = {
     "IOS": r"^[{1}[0-9]+[\/|\–|\-|\.][0-9]+[\/|\–|\-|\.][0-9]+,?\s[0-9]+[:|.][0-9]+[:|.][0-9]+.*$",

@@ -1,6 +1,6 @@
 import pandas as pd
 from app.services.preprocess import extract_emojis, parse_message
-from app.services.wordcloud import word_cloud_to_base64
+from app.services.wordcloud import extract_top_words, word_cloud_to_base64
 
 from app.utils.phone_type import get_phone_type
 import app.utils.constants as c
@@ -199,6 +199,22 @@ class WhatsAppChat:
         first_texter = first_texters.idxmax()
         return first_texter
 
+    def get_who_texts_first_with_percent(self):
+        time_diff = self.df["time"].diff().dt.total_seconds() / 3600
+        time_diff = time_diff[time_diff > 5]
+        if time_diff.empty:
+            top_member = self.get_no_of_messages_per_member()[0]["member"]
+            return top_member, None
+        starters = self.df.iloc[time_diff.index - 1]
+        first_texters = starters[starters["sender"].astype(str) != "nan"]["sender"].value_counts()
+        if first_texters.empty:
+            top_member = self.get_no_of_messages_per_member()[0]["member"]
+            return top_member, None
+        first_texter = first_texters.idxmax()
+        total_starts = int(first_texters.sum())
+        percent = round((int(first_texters.iloc[0]) / total_starts) * 100) if total_starts > 0 else None
+        return first_texter, percent
+
     def get_top_percent(self):
         total_chats = self.get_no_of_messages()
         z, p = zscore(total_chats)
@@ -207,6 +223,9 @@ class WhatsAppChat:
 
     def get_wordcloud(self):
         return word_cloud_to_base64(self.df)
+
+    def get_top_words(self, limit: int = 24):
+        return extract_top_words(self.df, limit=limit)
     
     def get_call_stats(self):
         call_pattern = r"(?:Video call|Voice call), (?:\d+ (?:min|hr))"

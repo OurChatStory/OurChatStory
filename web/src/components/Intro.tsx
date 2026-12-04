@@ -1,14 +1,10 @@
 "use client";
 
 import React from "react";
-import { IntroContent } from "./IntroContent";
+import { IntroContent, IntroContentProps } from "./IntroContent";
 
-interface IntroProps {
-  setShowUploader: (show: boolean) => void;
-}
-
-const Intro: React.FC<IntroProps> = ({ setShowUploader }) => {
-  return <IntroContent setShowUploader={setShowUploader} />;
+const Intro: React.FC<IntroContentProps> = (props) => {
+  return <IntroContent {...props} />;
 };
 
 export default Intro;

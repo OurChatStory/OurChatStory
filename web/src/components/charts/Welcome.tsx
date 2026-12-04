@@ -1,57 +1,99 @@
 "use client";
 
+import React from "react";
 import { motion } from "framer-motion";
 import { ChatData } from "@/types/chat";
+import { StoryCardShell } from "../v6/StoryCardShell";
+import { ThermalAurora } from "../v6/ThermalAurora";
+import { formatCompactNumber } from "@/utils/parser";
 
-interface ChartProps {
+interface WelcomeProps {
   drawData: ChatData;
+  forPDF?: boolean;
+  onPop?: () => void;
 }
 
-const Welcome: React.FC<ChartProps> = ({ drawData }) => {
+/**
+ * Slide 01 — Cover / Starring Card (Direct homage to Reference 2, Card 1).
+ * Full-bleed vertical holographic prism wash, towering condensed ink-black display names,
+ * and levitating 3D liquid-chrome chat bubbles.
+ */
+const Welcome: React.FC<WelcomeProps> = ({ drawData, forPDF = false, onPop }) => {
+  const isGroup = Boolean(drawData.group);
+  const member1 = (drawData.members?.[0] || "YOU").split(" ")[0];
+  const member2 = (drawData.members?.[1] || "THEM").split(" ")[0];
+  const totalFormatted = formatCompactNumber(drawData.total_no_of_chats || 0);
+
   return (
-    <div className="flex flex-col items-center justify-center gap-[4vh] w-full h-[78vh] bg-[#111b21] rounded-2xl p-8 pb-[10vh] relative overflow-hidden">
-      {/* Background Blobs */}
-      <motion.div
-        className="absolute -top-[10%] -right-[10%] w-[300px] h-[300px] rounded-full opacity-[0.02]"
-        style={{ backgroundColor: "#25d366" }}
-        animate={{ scale: [1, 1.1, 1], opacity: [0.3, 0.5, 0.3] }}
-        transition={{ duration: 10, repeat: Infinity }}
-      />
-      <motion.div
-        className="absolute -bottom-[5%] -left-[5%] w-[200px] h-[200px] rounded-full opacity-[0.02]"
-        style={{ backgroundColor: "#ffffff" }}
-        animate={{ y: [0, -20, 0] }}
-        transition={{ duration: 8, repeat: Infinity }}
-      />
+    <StoryCardShell
+      bgColor="#191638"
+      forPDF={forPDF}
+      grainOpacity={0.11}
+      lightWatermark={false}
+    >
+      {/* Full-bleed Vertical Holographic Aurora */}
+      <div className="absolute inset-0 z-0">
+        <ThermalAurora variant="cover" interactive={!forPDF} staticMode={forPDF} />
+      </div>
 
-      {/* Main Title Card - "Sticker" Style */}
-      <motion.div
-        initial={{ opacity: 0, scale: 0.5, rotate: -5 }}
-        animate={{ opacity: 1, scale: 1, rotate: -2 }}
-        transition={{ duration: 0.6, type: "spring", bounce: 0.4 }}
-        className="z-10 bg-[#25d366] p-10 rounded-[2px_20px_2px_25px] shadow-[6px_6px_0px_rgba(0,0,0,0.2)] flex flex-col items-center justify-center border-2 border-[#128C7E]"
-      >
-        <p className="text-[#075E54] text-xs font-black text-center mb-2 tracking-[0.2em] uppercase border-b-2 border-[#075E54] pb-1">
-          Insights Unlocked
-        </p>
-        <h2 className="text-[#111b21] text-5xl font-black text-center leading-[0.9] tracking-tight">
-          YOUR CHAT
-        </h2>
-        <h2 className="text-[#111b21] text-5xl font-black text-center leading-[0.9] tracking-tight">
-          WRAPPED
-        </h2>
-      </motion.div>
+      {/* Content Layout */}
+      <div className="relative z-10 flex-1 flex flex-col items-center justify-between pt-16 pb-24 px-5 text-center">
+        {/* Top Towering Condensed Name */}
+        <motion.div
+          initial={forPDF ? false : { opacity: 0, y: -24 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.65, ease: [0.22, 1, 0.36, 1] }}
+          className="w-full"
+        >
+          <p className="font-mono text-[10px] tracking-[0.26em] uppercase text-black/65 font-semibold mb-1">
+            {isGroup ? "GROUP WHATSAPP WRAPPED 2026" : "WHATSAPP WRAPPED 2026"}
+          </p>
+          <h1 className="font-condensed uppercase text-[#06060a] leading-[0.86] tracking-[-0.02em] text-[clamp(3.3rem,14vw,5.1rem)] break-words">
+            {isGroup ? "THE SQUAD" : member1}
+          </h1>
+        </motion.div>
 
-      {/* Subtitle / Intro Text */}
-      <motion.p
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ delay: 0.5, duration: 0.8 }}
-        className="text-[#e9edef] text-xl text-center font-normal pb-12 pt-8 z-10 leading-relaxed max-w-[85%]"
-      >
-        The story of <span className="text-[#25d366] font-bold">{drawData.group ? "this group" : "your bond"}</span>, told through every text and emoji.
-      </motion.p>
-    </div>
+        {/* Centerpiece: 3D Liquid-Chrome Speech Bubbles */}
+        <motion.button
+          type="button"
+          onClick={(e) => {
+            e.stopPropagation();
+            onPop?.();
+          }}
+          initial={forPDF ? false : { scale: 0.65, opacity: 0, rotate: -10 }}
+          animate={{ scale: 1, opacity: 1, rotate: 0 }}
+          whileHover={forPDF ? undefined : { scale: 1.07, rotate: 2 }}
+          whileTap={forPDF ? undefined : { scale: 0.94, rotate: -4 }}
+          transition={{ type: "spring", stiffness: 210, damping: 16, delay: 0.15 }}
+          className="relative my-auto w-[68%] max-w-[245px] cursor-pointer focus:outline-none"
+          aria-label="Interactive 3D chrome bubbles"
+        >
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src="/assets/v6/chrome-bubbles.png"
+            alt="3D chrome chat bubbles"
+            className={`w-full h-auto object-contain drop-shadow-[0_22px_28px_rgba(0,0,0,0.45)] ${
+              forPDF ? "" : "animate-chrome-float"
+            }`}
+          />
+        </motion.button>
+
+        {/* Bottom Towering Condensed Name + Message Count */}
+        <motion.div
+          initial={forPDF ? false : { opacity: 0, y: 24 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.65, delay: 0.25, ease: [0.22, 1, 0.36, 1] }}
+          className="w-full"
+        >
+          <h2 className="font-condensed uppercase text-[#06060a] leading-[0.86] tracking-[-0.02em] text-[clamp(3rem,13vw,4.7rem)] break-words">
+            {isGroup ? `${drawData.members?.length || 0} VOICES` : member2}
+          </h2>
+          <p className="font-mono text-[11px] tracking-[0.22em] uppercase text-black/80 font-bold mt-2.5">
+            {totalFormatted} MESSAGES
+          </p>
+        </motion.div>
+      </div>
+    </StoryCardShell>
   );
 };
 

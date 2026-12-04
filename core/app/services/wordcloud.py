@@ -1,4 +1,5 @@
 import base64
+from collections import Counter
 import re
 import pickle
 from wordcloud import WordCloud
@@ -14,6 +15,7 @@ with open("./assets/stopwords/more_stopwords.wordlist", "r") as f:
     more_stopwords = set(f.read().splitlines())
     stopwords.update(more_stopwords)
 
+
 def words_weight(df):
     chat_words = ""
     for val in df["message"]:
@@ -28,40 +30,54 @@ def words_weight(df):
     return chat_words
 
 
+def extract_top_words(df, limit: int = 24):
+    """Return top N cleaned, non-stopword tokens with counts for editorial word cloud rendering."""
+    raw = words_weight(df)
+    if raw == "chat unavailable":
+        return []
+    tokens = re.findall(r"[a-zA-Z0-9']{2,}", raw.lower())
+    filtered = [
+        t.strip("'")
+        for t in tokens
+        if len(t.strip("'")) >= 2
+        and t.strip("'") not in stopwords
+        and not t.strip("'").isdigit()
+    ]
+    counts = Counter(filtered).most_common(limit)
+    return [{"word": word, "count": int(count)} for word, count in counts]
+
+
 def word_cloud(df):
     chat_words = words_weight(df)
-    # Colormap uses the blob colors across screens for consistent theming.
-    blob_cmap = LinearSegmentedColormap.from_list(
-        "wordcloud_blobs",
+    # Refined understated monochrome-silver + cool periwinkle & mint accent palette
+    editorial_cmap = LinearSegmentedColormap.from_list(
+        "wordcloud_editorial",
         [
-            "#25d366",  # Welcome / Welcome2 / GridStats / ThankCard
-            "#3b82f6",  # TotalChat
-            "#f59e0b",  # MostActive
-            "#8b5cf6",  # MonthlyGraph
-            "#ec4899",  # HourlyGraph
-            "#06b6d4",  # NoTalk
-            "#6366f1",  # WordCloud
-            "#ef4444",  # CountPie
-            "#f97316",  # EmojiChart
-            "#ffffff",  # Keep white for contrast
+            "#64748b",  # Slate mist
+            "#94a3b8",  # Cool silver
+            "#b8c4ff",  # Periwinkle glow
+            "#e2e8f0",  # Platinum
+            "#ffffff",  # Crisp white
+            "#2eff8a",  # Subtle mint highlight for peak words
         ],
     )
-    # mask_arr = np.array(Image.open("assets/masks/walogo.jpg"))
     wordcloud = WordCloud(
         font_path="assets/fonts/Poppins-Medium.ttf",
-        # mask=mask_arr,
         min_word_length=2,
-        width=WORDCLOUD_WIDTH,
-        height=WORDCLOUD_HEIGHT,
+        max_words=45,
+        prefer_horizontal=1.0,
+        margin=10,
+        width=WORDCLOUD_WIDTH * 2,
+        height=WORDCLOUD_HEIGHT * 2,
         stopwords=stopwords,
-        min_font_size=12,
-        background_color="#111b21",
-        colormap=blob_cmap,
+        min_font_size=18,
+        background_color=None,
+        mode="RGBA",
+        colormap=editorial_cmap,
     )
-    wc = None
     try:
         wc = wordcloud.generate(chat_words)
-    except:
+    except Exception:
         wc = wordcloud.generate("chat unavailable")
 
     return wc

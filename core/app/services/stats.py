@@ -46,7 +46,7 @@ def get_wrap(chats: str) -> dict:
 
         no_of_messages_per_member = wc.get_no_of_messages_per_member()
         most_active_member = max(no_of_messages_per_member, key=lambda x: x["count"])
-        texts_first = wc.get_who_texts_first()
+        texts_first, texts_first_percent = wc.get_who_texts_first_with_percent()
 
         total_days_talked = wc.get_no_of_days_talked()
         most_active_date = wc.get_most_active_date()
@@ -69,6 +69,7 @@ def get_wrap(chats: str) -> dict:
         longest_session = wc.get_longest_session()
 
         wordcloud = wc.get_wordcloud()
+        top_words = wc.get_top_words()
 
         call_stats = wc.get_call_stats()
 
@@ -84,6 +85,7 @@ def get_wrap(chats: str) -> dict:
             "no_of_messages_per_member": no_of_messages_per_member,
             "most_active_member": most_active_member,
             "who_texts_first": texts_first,
+            "who_texts_first_percent": texts_first_percent,
             "monthly_chats_count": monthly_count,
             "most_active_month": most_active_month,
             "month_correlation": month_corr,
@@ -99,6 +101,7 @@ def get_wrap(chats: str) -> dict:
             "friendship_score": friendship_score,
             "friendship_type": friendship_type,
             "wordcloud": wordcloud,
+            "top_words": top_words,
         }
 
         if LOG == 1:
