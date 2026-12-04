@@ -10,12 +10,10 @@ import {
   IoVolumeMute,
   IoPause,
   IoPlay,
-  IoArrowDown,
   IoSparkles,
-  IoDocumentTextOutline,
+  IoDownloadOutline,
 } from "react-icons/io5";
 import * as htmlToImage from "html-to-image";
-import jsPDF from "jspdf";
 
 import Welcome from "./charts/Welcome";
 import TotalChat from "./charts/TotalChat";
@@ -49,7 +47,7 @@ interface SlideDef {
   ambient: string;
   durationMs: number;
   lightChrome?: boolean;
-  render: (forPDF: boolean) => React.ReactNode;
+  render: () => React.ReactNode;
 }
 
 const Dashboard: React.FC<DashboardProps> = ({
@@ -63,13 +61,10 @@ const Dashboard: React.FC<DashboardProps> = ({
   const [direction, setDirection] = useState<1 | -1>(1);
   const [isPaused, setIsPaused] = useState(false);
   const [progress, setProgress] = useState(0);
-  const [showPDFRenderer, setShowPDFRenderer] = useState(false);
-  const [isSharingPDF, setIsSharingPDF] = useState(false);
   const [isSharingCard, setIsSharingCard] = useState(false);
   const [shareToast, setShareToast] = useState<string | null>(null);
 
   const activeCardRef = useRef<HTMLDivElement>(null);
-  const pdfContainerRef = useRef<HTMLDivElement>(null);
   const touchStartX = useRef<number | null>(null);
 
   const sound = useStorySound(false);
@@ -81,209 +76,96 @@ const Dashboard: React.FC<DashboardProps> = ({
     }, 2600);
   }, []);
 
-  const handleSharePDF = useCallback(async () => {
-    setIsSharingPDF(true);
-    setIsPaused(true);
-    setShowPDFRenderer(true);
-
-    // Allow hidden slides & images to mount
-    await new Promise((resolve) => setTimeout(resolve, 900));
-
-    if (!pdfContainerRef.current) {
-      setShowPDFRenderer(false);
-      setIsSharingPDF(false);
-      return;
-    }
-
-    const images = Array.from(pdfContainerRef.current.querySelectorAll("img"));
-    await Promise.all(
-      images.map((img) => {
-        if (img.complete && img.naturalWidth > 0) return Promise.resolve();
-        return new Promise((resolve) => {
-          const timer = setTimeout(resolve, 1500);
-          img.onload = () => {
-            clearTimeout(timer);
-            resolve(null);
-          };
-          img.onerror = () => {
-            clearTimeout(timer);
-            resolve(null);
-          };
-        });
-      })
-    );
-
-    await new Promise((resolve) => setTimeout(resolve, 250));
-
-    const slidesNodes = pdfContainerRef.current.querySelectorAll("[data-pdf-slide]");
-    const totalSlides = slidesNodes.length;
-
-    if (totalSlides === 0) {
-      setShowPDFRenderer(false);
-      setIsSharingPDF(false);
-      return;
-    }
-
-    const slideWidth = 390;
-    const slideHeight = 693;
-
-    const pdf = new jsPDF({
-      orientation: "portrait",
-      unit: "px",
-      format: [slideWidth, slideHeight],
-    });
-
-    for (let i = 0; i < totalSlides; i++) {
-      const slideNode = slidesNodes[i] as HTMLElement;
-      if (i > 0) pdf.addPage();
-
-      try {
-        const dataUrl = await htmlToImage.toPng(slideNode, {
-          quality: 1,
-          pixelRatio: 2,
-          backgroundColor: "#06060a",
-          width: slideWidth,
-          height: slideHeight,
-          skipAutoScale: true,
-          cacheBust: true,
-        });
-        pdf.addImage(dataUrl, "PNG", 0, 0, slideWidth, slideHeight);
-      } catch (err) {
-        console.error(`Error capturing PDF slide ${i + 1}:`, err);
-      }
-
-      // Clickable watermark link at bottom center
-      pdf.link(90, slideHeight - 36, 210, 28, { url: "https://ourchatstory.co" });
-
-      if (i === totalSlides - 1) {
-        pdf.link(70, 390, 250, 75, { url: "https://www.buymeacoffee.com/whatsappwrapped" });
-        pdf.link(145, 615, 45, 45, { url: "https://twitter.com/ourchatstory" });
-        pdf.link(200, 615, 45, 45, { url: "https://www.instagram.com/ourchatstory.co/" });
-      }
-    }
-
-    const memberNames = (chatData.members || ["chat"])
-      .slice(0, 2)
-      .join("-")
-      .replace(/[^a-zA-Z0-9-]/g, "");
-    const filename = `whatsapp-wrapped-${memberNames || "story"}-2026.pdf`;
-
-    const pdfBlob = pdf.output("blob");
-    const pdfFile = new File([pdfBlob], filename, { type: "application/pdf" });
-
-    try {
-      if (navigator.canShare && navigator.canShare({ files: [pdfFile] })) {
-        await navigator.share({
-          title: "WhatsApp Wrapped 2026 | OurChatStory",
-          text: "Check out our 2026 #WhatsAppWrapped made with OurChatStory.co!",
-          files: [pdfFile],
-        });
-      } else {
-        pdf.save(filename);
-        triggerToast("Saved WhatsApp Wrapped PDF");
-      }
-    } catch {
-      pdf.save(filename);
-      triggerToast("Saved WhatsApp Wrapped PDF");
-    }
-
-    setShowPDFRenderer(false);
-    setIsSharingPDF(false);
-
-    sendEvent("pdf_share", {
-      members_count: chatData.members?.length ?? 0,
-      is_group: chatData.group,
-      total_chats: chatData.total_no_of_chats,
-    });
-  }, [chatData.members, chatData.group, chatData.total_no_of_chats, triggerToast]);
-
   const slides: SlideDef[] = useMemo(() => {
     const list: SlideDef[] = [
       {
         id: "cover",
         label: "Cover",
-        ambient: "radial-gradient(circle at 50% 45%, rgba(46,255,138,0.28), rgba(124,77,255,0.28) 50%, #06060a 80%)",
+        ambient:
+          "radial-gradient(circle at 50% 45%, rgba(46,255,138,0.28), rgba(124,77,255,0.28) 50%, #06060a 80%)",
         durationMs: 11000,
         lightChrome: true,
-        render: (forPDF) => (
-          <Welcome drawData={chatData} forPDF={forPDF} onPop={sound.playPop} />
-        ),
+        render: () => <Welcome drawData={chatData} onPop={sound.playPop} />,
       },
       {
         id: "volume",
         label: "Messages",
-        ambient: "radial-gradient(circle at 50% 45%, rgba(76,141,255,0.3), rgba(46,255,138,0.12) 50%, #06060a 80%)",
+        ambient:
+          "radial-gradient(circle at 50% 45%, rgba(76,141,255,0.3), rgba(46,255,138,0.12) 50%, #06060a 80%)",
         durationMs: 12000,
-        render: (forPDF) => <TotalChat drawData={chatData} forPDF={forPDF} />,
+        render: () => <TotalChat drawData={chatData} />,
       },
       {
         id: "first-spark",
         label: "First Spark",
-        ambient: "radial-gradient(circle at 50% 45%, rgba(124,77,255,0.35), rgba(76,141,255,0.15) 50%, #06060a 80%)",
+        ambient:
+          "radial-gradient(circle at 50% 45%, rgba(124,77,255,0.35), rgba(76,141,255,0.15) 50%, #06060a 80%)",
         durationMs: 11000,
-        render: (forPDF) => (
-          <MostActive drawData={chatData} forPDF={forPDF} onPop={sound.playPop} />
-        ),
+        render: () => <MostActive drawData={chatData} onPop={sound.playPop} />,
       },
       {
         id: "peak-rhythm",
         label: "Peak Rhythm",
-        ambient: "radial-gradient(circle at 50% 50%, rgba(255,77,77,0.24), rgba(124,77,255,0.22) 50%, #06060a 80%)",
+        ambient:
+          "radial-gradient(circle at 50% 50%, rgba(255,77,77,0.24), rgba(124,77,255,0.22) 50%, #06060a 80%)",
         durationMs: 13000,
-        render: (forPDF) => <HourlyGraph drawData={chatData} forPDF={forPDF} />,
+        render: () => <HourlyGraph drawData={chatData} />,
       },
       {
         id: "year-arc",
         label: "Your Year",
-        ambient: "radial-gradient(circle at 50% 45%, rgba(124,77,255,0.3), rgba(46,255,138,0.12) 50%, #06060a 80%)",
+        ambient:
+          "radial-gradient(circle at 50% 45%, rgba(124,77,255,0.3), rgba(46,255,138,0.12) 50%, #06060a 80%)",
         durationMs: 13000,
-        render: (forPDF) => <MonthlyGraph drawData={chatData} forPDF={forPDF} />,
+        render: () => <MonthlyGraph drawData={chatData} />,
       },
       {
         id: "highlights",
         label: "Highlights",
-        ambient: "radial-gradient(circle at 50% 45%, rgba(46,255,138,0.2), rgba(76,141,255,0.2) 50%, #06060a 80%)",
+        ambient:
+          "radial-gradient(circle at 50% 45%, rgba(46,255,138,0.2), rgba(76,141,255,0.2) 50%, #06060a 80%)",
         durationMs: 13000,
-        render: (forPDF) => <GridStats drawData={chatData} forPDF={forPDF} />,
+        render: () => <GridStats drawData={chatData} />,
       },
       {
         id: "share-of-voice",
         label: "Who Texts More",
-        ambient: "radial-gradient(circle at 50% 45%, rgba(255,92,68,0.26), rgba(46,255,138,0.12) 50%, #06060a 80%)",
+        ambient:
+          "radial-gradient(circle at 50% 45%, rgba(255,92,68,0.26), rgba(46,255,138,0.12) 50%, #06060a 80%)",
         durationMs: 12000,
-        render: (forPDF) => <CountPie drawData={chatData} forPDF={forPDF} />,
+        render: () => <CountPie drawData={chatData} />,
       },
       {
         id: "days-of-static",
         label: "Longest Silence",
-        ambient: "radial-gradient(circle at 50% 45%, rgba(18,74,88,0.45), rgba(6,6,10,0.9) 75%)",
+        ambient:
+          "radial-gradient(circle at 50% 45%, rgba(18,74,88,0.45), rgba(6,6,10,0.9) 75%)",
         durationMs: 12000,
-        render: (forPDF) => <NoTalk drawData={chatData} forPDF={forPDF} />,
+        render: () => <NoTalk drawData={chatData} />,
       },
       {
         id: "vocabulary",
         label: "Your Words",
-        ambient: "radial-gradient(circle at 50% 50%, rgba(124,77,255,0.3), rgba(6,6,10,0.95) 75%)",
+        ambient:
+          "radial-gradient(circle at 50% 50%, rgba(124,77,255,0.3), rgba(6,6,10,0.95) 75%)",
         durationMs: 12000,
-        render: (forPDF) => (
-          <WordCloud drawData={chatData} forPDF={forPDF} onPop={sound.playPop} />
-        ),
+        render: () => <WordCloud drawData={chatData} onPop={sound.playPop} />,
       },
       {
         id: "emojis",
         label: "Top Emojis",
-        ambient: "radial-gradient(circle at 50% 45%, rgba(255,140,59,0.28), rgba(124,77,255,0.18) 55%, #06060a 80%)",
+        ambient:
+          "radial-gradient(circle at 50% 45%, rgba(255,140,59,0.28), rgba(124,77,255,0.18) 55%, #06060a 80%)",
         durationMs: 12000,
-        render: (forPDF) => (
-          <EmojiChart drawData={chatData} forPDF={forPDF} onPop={sound.playPop} />
-        ),
+        render: () => <EmojiChart drawData={chatData} onPop={sound.playPop} />,
       },
       {
         id: "chat-place",
         label: "Chat Place",
-        ambient: "radial-gradient(circle at 50% 45%, rgba(34,120,138,0.35), rgba(6,6,10,0.92) 78%)",
+        ambient:
+          "radial-gradient(circle at 50% 45%, rgba(34,120,138,0.35), rgba(6,6,10,0.92) 78%)",
         durationMs: 13000,
-        render: (forPDF) => <ChatPlace drawData={chatData} forPDF={forPDF} />,
+        render: () => <ChatPlace drawData={chatData} />,
       },
     ];
 
@@ -291,12 +173,12 @@ const Dashboard: React.FC<DashboardProps> = ({
       list.push({
         id: "chemistry",
         label: "Bond Status",
-        ambient: "radial-gradient(circle at 50% 45%, rgba(124,77,255,0.42), rgba(76,141,255,0.18) 55%, #06060a 82%)",
+        ambient:
+          "radial-gradient(circle at 50% 45%, rgba(124,77,255,0.42), rgba(76,141,255,0.18) 55%, #06060a 82%)",
         durationMs: 15000,
-        render: (forPDF) => (
+        render: () => (
           <FriendshipStats
             drawData={chatData}
-            forPDF={forPDF}
             onRevealSound={sound.playReveal}
           />
         ),
@@ -304,17 +186,18 @@ const Dashboard: React.FC<DashboardProps> = ({
     }
 
     list.push({
-      id: "finale",
-      label: "Wrap Finale",
-      ambient: "radial-gradient(circle at 50% 45%, rgba(46,255,138,0.22), rgba(124,77,255,0.26) 50%, #06060a 80%)",
-      durationMs: 0, // Do not auto-advance on finale
-      render: (forPDF) => (
+      id: "summary",
+      label: "Summary",
+      ambient:
+        "radial-gradient(circle at 50% 45%, rgba(46,255,138,0.2), rgba(124,77,255,0.26) 50%, #06060a 80%)",
+      durationMs: 0,
+      render: () => (
         <ThankCard
           drawData={chatData}
-          onSharePDF={handleSharePDF}
+          isDemo={isDemo}
           onUnwrapAnother={onOpenUploader}
-          forPDF={forPDF}
-          isSharing={isSharingPDF}
+          onPop={sound.playPop}
+          onNotify={triggerToast}
         />
       ),
     });
@@ -322,11 +205,11 @@ const Dashboard: React.FC<DashboardProps> = ({
     return list;
   }, [
     chatData,
-    handleSharePDF,
-    isSharingPDF,
+    isDemo,
     onOpenUploader,
     sound.playPop,
     sound.playReveal,
+    triggerToast,
   ]);
 
   const safeIndex = Math.max(0, Math.min(storyIndex, slides.length - 1));
@@ -407,10 +290,10 @@ const Dashboard: React.FC<DashboardProps> = ({
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [goNext, goPrev, onClose, sound]);
 
-  // Single-card 9:16 PNG capture & share (References 2, 4, 5 "Share this story" pill)
+  // Single-card 9:16 PNG capture & share
   const handleShareCurrentCard = useCallback(
-    async (e: React.MouseEvent) => {
-      e.stopPropagation();
+    async (e?: React.MouseEvent) => {
+      e?.stopPropagation();
       if (!activeCardRef.current || isSharingCard) return;
 
       setIsSharingCard(true);
@@ -442,7 +325,7 @@ const Dashboard: React.FC<DashboardProps> = ({
           a.click();
           a.remove();
           URL.revokeObjectURL(url);
-          triggerToast(`Saved ${currentSlide.label} card`);
+          triggerToast(`Saved ${currentSlide.label} PNG`);
         }
 
         sendEvent("card_share", {
@@ -451,7 +334,7 @@ const Dashboard: React.FC<DashboardProps> = ({
         });
       } catch (err) {
         console.error("Card share error:", err);
-        triggerToast("Could not export card");
+        triggerToast("Could not export PNG");
       } finally {
         setIsSharingCard(false);
       }
@@ -487,22 +370,25 @@ const Dashboard: React.FC<DashboardProps> = ({
 
         <div className="pointer-events-auto glass-panel rounded-full px-4 py-2 font-mono text-[11px] tracking-[0.2em] uppercase text-white/75 flex items-center gap-2.5">
           <span>
-            {String(safeIndex + 1).padStart(2, "0")} / {String(slides.length).padStart(2, "0")}
+            {String(safeIndex + 1).padStart(2, "0")} /{" "}
+            {String(slides.length).padStart(2, "0")}
           </span>
           <span className="text-white/30">·</span>
           <span className="text-white">{currentSlide.label}</span>
         </div>
 
         <div className="pointer-events-auto flex items-center gap-2">
-          <button
-            type="button"
-            onClick={handleSharePDF}
-            disabled={isSharingPDF}
-            className="glass-panel rounded-full px-4 py-2 text-xs font-medium text-white/85 hover:text-white flex items-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50"
-          >
-            <IoDocumentTextOutline size={14} className="text-[#2eff8a]" />
-            {isSharingPDF ? "Building PDF..." : "Export PDF"}
-          </button>
+          {!isLastSlide && (
+            <button
+              type="button"
+              onClick={handleShareCurrentCard}
+              disabled={isSharingCard}
+              className="glass-panel rounded-full px-4 py-2 text-xs font-medium text-white/85 hover:text-white flex items-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50"
+            >
+              <IoDownloadOutline size={14} className="text-white/80" />
+              {isSharingCard ? "Saving..." : "Save PNG"}
+            </button>
+          )}
           <button
             type="button"
             onClick={() => setIsPaused((p) => !p)}
@@ -544,7 +430,7 @@ const Dashboard: React.FC<DashboardProps> = ({
           }}
           className="relative w-full h-full md:w-[390px] md:h-[min(693px,84vh)] md:rounded-[30px] overflow-hidden md:shadow-[0_32px_100px_rgba(0,0,0,0.92)] md:border md:border-white/15 bg-[#0a0a10] cursor-pointer"
         >
-          {/* Active Slide Render Target (captured cleanly by handleShareCurrentCard) */}
+          {/* Active Slide Render Target */}
           <div ref={activeCardRef} className="w-full h-full relative">
             <AnimatePresence mode="wait" custom={direction}>
               <motion.div
@@ -556,13 +442,13 @@ const Dashboard: React.FC<DashboardProps> = ({
                 transition={{ duration: 0.34, ease: [0.22, 1, 0.36, 1] }}
                 className="w-full h-full"
               >
-                {currentSlide.render(false)}
+                {currentSlide.render()}
               </motion.div>
             </AnimatePresence>
           </div>
 
           {/* ============================================================
-              TOP STORY CHROME OVERLAY (References 4 & 5)
+              TOP STORY CHROME OVERLAY
              ============================================================ */}
           <div
             className="absolute top-0 left-0 right-0 z-40 px-3.5 pt-3 pb-2 pointer-events-none"
@@ -572,7 +458,13 @@ const Dashboard: React.FC<DashboardProps> = ({
             <div className="flex items-center gap-1 mb-2.5 pointer-events-auto">
               {slides.map((s, idx) => {
                 const filled =
-                  idx < safeIndex ? 100 : idx === safeIndex ? (isLastSlide ? 100 : progress * 100) : 0;
+                  idx < safeIndex
+                    ? 100
+                    : idx === safeIndex
+                    ? isLastSlide
+                      ? 100
+                      : progress * 100
+                    : 0;
                 return (
                   <button
                     key={s.id}
@@ -594,8 +486,8 @@ const Dashboard: React.FC<DashboardProps> = ({
               })}
             </div>
 
-            {/* Minimal Header Bar: < Back | Brand Mark | Sound + Close */}
-            <div className="flex items-center justify-between pointer-events-auto">
+            {/* Minimal Header Bar: < Back | Dead-Center Brand Mark | Sound + Close */}
+            <div className="relative flex items-center justify-between pointer-events-auto min-h-[32px]">
               <button
                 type="button"
                 onClick={goPrev}
@@ -610,14 +502,14 @@ const Dashboard: React.FC<DashboardProps> = ({
               </button>
 
               <div
-                className={`flex items-center gap-1.5 px-2.5 py-1 rounded-full backdrop-blur-md ${
+                className={`absolute left-1/2 -translate-x-1/2 flex items-center gap-1.5 px-2.5 py-1 rounded-full backdrop-blur-md ${
                   currentSlide.lightChrome
                     ? "bg-black/15 text-black"
                     : "bg-black/30 text-white/90"
                 }`}
               >
                 <BrandLogo size={16} />
-                <span className="font-sans text-[11px] font-semibold tracking-tight">
+                <span className="font-sans text-[11px] font-semibold tracking-tight whitespace-nowrap">
                   ourchatstory
                 </span>
               </div>
@@ -653,50 +545,32 @@ const Dashboard: React.FC<DashboardProps> = ({
           </div>
 
           {/* ============================================================
-              BOTTOM ACTION CHROME (References 2, 4, 5)
+              BOTTOM ACTION CHROME — Clean centered CTA pill only
              ============================================================ */}
           {!isLastSlide && (
             <div
-              className="absolute bottom-7 left-0 right-0 z-40 px-5 flex items-center justify-between pointer-events-none"
+              className="absolute bottom-8 left-0 right-0 z-40 px-5 flex items-center justify-center pointer-events-none"
               onClick={(e) => e.stopPropagation()}
             >
-              {/* Bottom-left Next Cue (Reference 4 & 5) */}
-              <button
-                type="button"
-                onClick={goNext}
-                aria-label="Next story"
-                className="pointer-events-auto flex flex-col items-center gap-1 group cursor-pointer"
-              >
-                <span
-                  className={`font-mono text-[9px] uppercase tracking-widest ${
-                    currentSlide.lightChrome ? "text-black/65" : "text-white/60"
-                  }`}
+              {isDemo ? (
+                <button
+                  type="button"
+                  onClick={onOpenUploader}
+                  className="pointer-events-auto bg-white text-[#06060a] font-semibold text-xs px-5 py-2.5 rounded-full shadow-[0_8px_28px_rgba(0,0,0,0.45)] hover:scale-[1.04] active:scale-[0.97] transition-transform inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer"
                 >
-                  Next
-                </span>
-                <span
-                  className={`w-8 h-8 rounded-full flex items-center justify-center border transition-transform group-hover:scale-110 ${
-                    currentSlide.lightChrome
-                      ? "bg-black/15 border-black/20 text-black"
-                      : "bg-white/10 border-white/20 text-white"
-                  }`}
+                  <IoSparkles size={13} className="text-[#7c4dff]" />
+                  Make your own
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={handleShareCurrentCard}
+                  disabled={isSharingCard}
+                  className="pointer-events-auto bg-white text-[#06060a] font-semibold text-xs px-5 py-2.5 rounded-full shadow-[0_8px_28px_rgba(0,0,0,0.45)] hover:scale-[1.04] active:scale-[0.97] transition-transform whitespace-nowrap cursor-pointer disabled:opacity-70"
                 >
-                  <IoArrowDown size={14} />
-                </span>
-              </button>
-
-              {/* Center Solid White "Share this story" Pill */}
-              <button
-                type="button"
-                onClick={handleShareCurrentCard}
-                disabled={isSharingCard}
-                className="pointer-events-auto bg-white text-[#06060a] font-semibold text-xs px-5 py-2.5 rounded-full shadow-[0_8px_28px_rgba(0,0,0,0.45)] hover:scale-[1.04] active:scale-[0.97] transition-transform cursor-pointer disabled:opacity-70"
-              >
-                {isSharingCard ? "Saving..." : "Share this story"}
-              </button>
-
-              {/* Spacer to balance flex layout */}
-              <div className="w-8" />
+                  {isSharingCard ? "Saving..." : "Share this story"}
+                </button>
+              )}
             </div>
           )}
 
@@ -707,7 +581,7 @@ const Dashboard: React.FC<DashboardProps> = ({
                 initial={{ opacity: 0, y: 12 }}
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, y: 12 }}
-                className="absolute top-16 left-1/2 -translate-x-1/2 z-50 px-4 py-1.5 rounded-full bg-black/85 border border-white/20 text-xs font-mono text-[#2eff8a] whitespace-nowrap backdrop-blur-md"
+                className="absolute top-16 left-1/2 -translate-x-1/2 z-50 px-4 py-1.5 rounded-full bg-black/85 border border-white/20 text-xs font-mono text-white whitespace-nowrap backdrop-blur-md"
               >
                 {shareToast}
               </motion.div>
@@ -726,50 +600,6 @@ const Dashboard: React.FC<DashboardProps> = ({
           <IoChevronForward size={22} />
         </button>
       </div>
-
-      {/* Demo Mode Floating CTA Ribbon */}
-      {isDemo && (
-        <div className="fixed bottom-4 md:bottom-5 left-1/2 -translate-x-1/2 z-50">
-          <button
-            type="button"
-            onClick={onOpenUploader}
-            className="bg-white text-[#06060a] font-semibold text-xs sm:text-sm px-5 py-2.5 rounded-full shadow-[0_12px_40px_rgba(46,255,138,0.28)] hover:scale-105 active:scale-95 transition-transform flex items-center gap-2 whitespace-nowrap cursor-pointer"
-          >
-            <IoSparkles className="text-[#7c4dff]" />
-            Make Your Own WhatsApp Wrapped
-          </button>
-        </div>
-      )}
-
-      {/* Hidden Off-Screen 9:16 Slide Container for Crisp Multi-Page PDF Export */}
-      {showPDFRenderer && (
-        <div
-          ref={pdfContainerRef}
-          aria-hidden="true"
-          style={{
-            position: "fixed",
-            left: "-9999px",
-            top: 0,
-            pointerEvents: "none",
-          }}
-        >
-          {slides.map((s) => (
-            <div
-              key={`pdf-${s.id}`}
-              data-pdf-slide
-              style={{
-                width: "390px",
-                height: "693px",
-                position: "relative",
-                overflow: "hidden",
-                backgroundColor: "#06060a",
-              }}
-            >
-              {s.render(true)}
-            </div>
-          ))}
-        </div>
-      )}
     </div>
   );
 };

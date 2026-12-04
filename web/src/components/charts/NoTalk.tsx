@@ -59,7 +59,7 @@ const NoTalk: React.FC<NoTalkProps> = ({ drawData, forPDF = false }) => {
       />
 
       {/* Editorial Content */}
-      <div className="relative z-20 flex-1 flex flex-col items-center justify-between pt-16 pb-24 px-6 text-center">
+      <div className="relative z-20 flex-1 flex flex-col items-center justify-between pt-24 pb-28 px-6 text-center">
         {hasGap ? (
           <>
             <motion.div

@@ -55,7 +55,7 @@ export const CinematicLoader: React.FC = () => {
           <motion.div
             animate={{ rotate: 360 }}
             transition={{ duration: 8, repeat: Infinity, ease: "linear" }}
-            className="absolute inset-0 rounded-full p-[2px] bg-gradient-to-tr from-[#ff4d4d] via-[#2eff8a] to-[#7c4dff] opacity-80"
+            className="absolute inset-0 rounded-full p-[1.5px] bg-gradient-to-tr from-white/75 via-[#b8c4ff]/35 to-transparent opacity-85"
           >
             <div className="w-full h-full rounded-full bg-[#06060a]" />
           </motion.div>
@@ -279,7 +279,7 @@ const Uploader: React.FC<UploaderProps> = ({
                 : "border-white/20 bg-white/[0.03] hover:border-white/40 hover:bg-white/[0.06]"
             }`}
           >
-            <div className="w-12 h-12 rounded-2xl bg-gradient-to-tr from-[#7c4dff]/30 via-[#4c8dff]/25 to-[#2eff8a]/30 border border-white/15 flex items-center justify-center mx-auto mb-3">
+            <div className="w-12 h-12 rounded-2xl bg-white/[0.06] border border-white/15 flex items-center justify-center mx-auto mb-3">
               <IoCloudUploadOutline className="w-6 h-6 text-white" />
             </div>
             <p className="font-display font-semibold text-sm sm:text-base text-white">

@@ -37,7 +37,8 @@ const Welcome: React.FC<WelcomeProps> = ({ drawData, forPDF = false, onPop }) =>
       </div>
 
       {/* Content Layout */}
-      <div className="relative z-10 flex-1 flex flex-col items-center justify-between pt-16 pb-24 px-5 text-center">
+      <div className="relative z-10 flex-1 flex flex-col items-center justify-center pt-14 pb-20 px-5 text-center">
+        <div className="w-full flex-1 max-h-[530px] flex flex-col items-center justify-between">
         {/* Top Towering Condensed Name */}
         <motion.div
           initial={forPDF ? false : { opacity: 0, y: -24 }}
@@ -65,7 +66,7 @@ const Welcome: React.FC<WelcomeProps> = ({ drawData, forPDF = false, onPop }) =>
           whileHover={forPDF ? undefined : { scale: 1.07, rotate: 2 }}
           whileTap={forPDF ? undefined : { scale: 0.94, rotate: -4 }}
           transition={{ type: "spring", stiffness: 210, damping: 16, delay: 0.15 }}
-          className="relative my-auto w-[68%] max-w-[245px] cursor-pointer focus:outline-none"
+          className="relative w-[68%] max-w-[245px] cursor-pointer focus:outline-none"
           aria-label="Interactive 3D chrome bubbles"
         >
           {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -92,6 +93,7 @@ const Welcome: React.FC<WelcomeProps> = ({ drawData, forPDF = false, onPop }) =>
             {totalFormatted} MESSAGES
           </p>
         </motion.div>
+        </div>
       </div>
     </StoryCardShell>
   );

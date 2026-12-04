@@ -41,7 +41,8 @@ const EmojiChart: React.FC<EmojiChartProps> = ({ drawData, forPDF = false, onPop
         }}
       />
 
-      <div className="relative z-10 flex-1 flex flex-col items-center justify-between pt-16 pb-24 px-6 text-center">
+      <div className="relative z-10 flex-1 flex flex-col items-center justify-center pt-14 pb-20 px-6 text-center">
+        <div className="w-full flex-1 max-h-[480px] flex flex-col items-center justify-between">
         {/* Minimal Header */}
         <motion.p
           initial={forPDF ? false : { opacity: 0, y: -10 }}
@@ -65,7 +66,7 @@ const EmojiChart: React.FC<EmojiChartProps> = ({ drawData, forPDF = false, onPop
           whileHover={forPDF ? undefined : { scale: 1.08 }}
           whileTap={forPDF ? undefined : { scale: 0.9 }}
           transition={{ type: "spring", stiffness: 230, damping: 16, delay: 0.14 }}
-          className="my-auto flex flex-col items-center cursor-pointer focus:outline-none"
+          className="flex flex-col items-center cursor-pointer focus:outline-none"
           aria-label="Tap your top emoji"
         >
           <motion.span
@@ -98,6 +99,7 @@ const EmojiChart: React.FC<EmojiChartProps> = ({ drawData, forPDF = false, onPop
               </span>
             </motion.div>
           ))}
+        </div>
         </div>
       </div>
     </StoryCardShell>

@@ -224,7 +224,7 @@ class WhatsAppChat:
     def get_wordcloud(self):
         return word_cloud_to_base64(self.df)
 
-    def get_top_words(self, limit: int = 24):
+    def get_top_words(self, limit: int = 44):
         return extract_top_words(self.df, limit=limit)
     
     def get_call_stats(self):

@@ -36,7 +36,8 @@ const HourlyGraph: React.FC<HourlyGraphProps> = ({ drawData, forPDF = false }) =
 
   return (
     <StoryCardShell bgColor="#06060b" forPDF={forPDF}>
-      <div className="relative z-10 flex-1 flex flex-col justify-between pt-16 pb-24 px-6">
+      <div className="relative z-10 flex-1 flex flex-col justify-center pt-14 pb-20 px-6">
+        <div className="w-full flex-1 max-h-[520px] flex flex-col justify-between">
         {/* Split Editorial Header */}
         <motion.div
           initial={forPDF ? false : { opacity: 0, y: -14 }}
@@ -61,11 +62,8 @@ const HourlyGraph: React.FC<HourlyGraphProps> = ({ drawData, forPDF = false }) =
           </div>
         </motion.div>
 
-        {/* Full-Bleed Symmetric Thermal Waveform */}
-        <div
-          className="-mx-6 my-auto"
-          onClick={(e) => e.stopPropagation()}
-        >
+        {/* Full-Bleed Symmetric Thermal Waveform (does not swallow Back/Next taps) */}
+        <div className="-mx-6">
           <ThermalWaveform
             values={values}
             height={240}
@@ -84,6 +82,7 @@ const HourlyGraph: React.FC<HourlyGraphProps> = ({ drawData, forPDF = false }) =
         >
           {persona}
         </motion.p>
+        </div>
       </div>
     </StoryCardShell>
   );

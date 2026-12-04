@@ -65,7 +65,8 @@ const MonthlyGraph: React.FC<MonthlyGraphProps> = ({ drawData, forPDF = false })
 
   return (
     <StoryCardShell bgColor="#06060b" forPDF={forPDF}>
-      <div className="relative z-10 flex-1 flex flex-col justify-between pt-16 pb-24 px-6">
+      <div className="relative z-10 flex-1 flex flex-col justify-center pt-14 pb-20 px-6">
+        <div className="w-full flex-1 max-h-[520px] flex flex-col justify-between">
         {/* Editorial Split Header (echoing Peak Rhythm poster grammar) */}
         <motion.div
           initial={forPDF ? false : { opacity: 0, y: -12 }}
@@ -88,11 +89,8 @@ const MonthlyGraph: React.FC<MonthlyGraphProps> = ({ drawData, forPDF = false })
           </div>
         </motion.div>
 
-        {/* Artistic Mirrored Thermal Spectrum Pillars */}
-        <div
-          className="-mx-3 my-auto"
-          onClick={(e) => e.stopPropagation()}
-        >
+        {/* Artistic Mirrored Thermal Spectrum Pillars (hover works; taps pass through to Back/Next) */}
+        <div className="-mx-3">
           <svg viewBox={`0 0 ${W} ${H}`} className="w-full h-auto overflow-visible">
             <defs>
               {/* Hot thermal gradient for active/peak pillars */}
@@ -139,10 +137,8 @@ const MonthlyGraph: React.FC<MonthlyGraphProps> = ({ drawData, forPDF = false })
               return (
                 <g
                   key={d.month}
-                  className={forPDF ? "" : "cursor-pointer"}
                   onMouseEnter={() => !forPDF && setActiveIdx(i)}
                   onMouseLeave={() => !forPDF && setActiveIdx(null)}
-                  onClick={() => !forPDF && setActiveIdx(i)}
                 >
                   {/* Soft Outer Thermal Bloom */}
                   {d.count > 0 && (
@@ -228,6 +224,7 @@ const MonthlyGraph: React.FC<MonthlyGraphProps> = ({ drawData, forPDF = false })
         >
           {verdict}
         </motion.p>
+        </div>
       </div>
     </StoryCardShell>
   );

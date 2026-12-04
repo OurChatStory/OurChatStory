@@ -12,11 +12,11 @@ interface CountPieProps {
 }
 
 const BEAM_COLORS = [
-  "linear-gradient(90deg, rgba(255,77,77,0.95), rgba(255,140,59,0.75))",
-  "linear-gradient(90deg, rgba(46,255,138,0.95), rgba(76,141,255,0.75))",
-  "linear-gradient(90deg, rgba(124,77,255,0.95), rgba(184,196,255,0.75))",
-  "linear-gradient(90deg, rgba(34,211,238,0.95), rgba(76,141,255,0.65))",
-  "linear-gradient(90deg, rgba(255,94,138,0.9), rgba(124,77,255,0.65))",
+  "linear-gradient(90deg, rgba(255,255,255,0.95), rgba(216,222,255,0.72))",
+  "linear-gradient(90deg, rgba(184,196,255,0.85), rgba(140,152,216,0.52))",
+  "linear-gradient(90deg, rgba(154,166,220,0.72), rgba(114,124,176,0.4))",
+  "linear-gradient(90deg, rgba(130,140,188,0.58), rgba(92,100,146,0.32))",
+  "linear-gradient(90deg, rgba(108,116,158,0.46), rgba(76,82,118,0.24))",
 ];
 
 /**
@@ -35,7 +35,8 @@ const CountPie: React.FC<CountPieProps> = ({ drawData, forPDF = false }) => {
 
   return (
     <StoryCardShell bgColor="#07070c" forPDF={forPDF}>
-      <div className="relative z-10 flex-1 flex flex-col justify-between pt-16 pb-24 px-6">
+      <div className="relative z-10 flex-1 flex flex-col justify-center pt-14 pb-20 px-6">
+        <div className="w-full flex-1 max-h-[520px] flex flex-col justify-between">
         {/* Clean Minimal Header */}
         <motion.div
           initial={forPDF ? false : { opacity: 0, y: -12 }}
@@ -53,7 +54,7 @@ const CountPie: React.FC<CountPieProps> = ({ drawData, forPDF = false }) => {
 
         {/* Artistic Visualization */}
         {isOneOnOne ? (
-          <div className="relative flex-1 w-full flex items-center justify-center my-2">
+          <div className="relative w-full h-[300px] flex items-center justify-center">
             {/* Primary Glowing Thermal Sphere (Top Texter) */}
             <motion.div
               initial={forPDF ? false : { scale: 0.4, opacity: 0 }}
@@ -112,7 +113,7 @@ const CountPie: React.FC<CountPieProps> = ({ drawData, forPDF = false }) => {
           </div>
         ) : (
           /* Group Chat: Airy Unboxed Luminous Thermal Light Ribbons */
-          <div className="my-auto flex flex-col gap-5">
+          <div className="flex flex-col gap-5 py-2">
             {shares.slice(0, 5).map((item, idx) => {
               const relWidth = Math.max(
                 14,
@@ -163,6 +164,7 @@ const CountPie: React.FC<CountPieProps> = ({ drawData, forPDF = false }) => {
             ? "Almost an exact 50/50 split."
             : `${topLeader?.firstName || "One of you"} had a little more to say.`}
         </motion.p>
+        </div>
       </div>
     </StoryCardShell>
   );
