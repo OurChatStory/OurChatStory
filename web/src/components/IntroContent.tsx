@@ -439,7 +439,7 @@ export const IntroContent: React.FC<IntroContentProps> = ({
                   UNWRAPPED.
                 </div>
                 <div className="relative z-10 flex items-center justify-between text-[10px] font-mono text-white/80">
-                  <span>16 CARDS</span>
+                  <span>PRIVATE</span>
                   <span>SHAREABLE</span>
                 </div>
                 <FilmGrain opacity={0.09} />
@@ -462,18 +462,13 @@ export const IntroContent: React.FC<IntroContentProps> = ({
               See what&apos;s inside.
             </h2>
           </div>
-          <div className="flex flex-col sm:items-end gap-3">
-            <p className="text-sm sm:text-base text-[#9194aa] max-w-md md:text-right">
-              16 story cards built from your actual chat history. Click any card to preview.
-            </p>
-            <button
-              type="button"
-              onClick={() => onLaunchDemo(0)}
-              className="inline-flex items-center gap-2 text-xs font-mono tracking-widest uppercase text-white hover:text-[#2eff8a] transition-colors cursor-pointer"
-            >
-              Launch full demo <IoArrowForward />
-            </button>
-          </div>
+          <button
+            type="button"
+            onClick={() => onLaunchDemo(0)}
+            className="inline-flex items-center gap-2 text-xs font-mono tracking-widest uppercase text-white hover:text-[#2eff8a] transition-colors cursor-pointer self-start md:self-auto"
+          >
+            Launch full demo <IoArrowForward />
+          </button>
         </div>
 
         {/* Horizontal Interactive Story Deck */}

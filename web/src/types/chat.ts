@@ -70,11 +70,20 @@ export interface ReplyAndStyle {
   }>;
 }
 
+export interface PeakDaySnippetLine {
+  sender: string;
+  text: string;
+}
+
 export interface PeakDayStory {
   date: string | null;
   count: number;
   top_words: string[];
   top_sender?: string | null;
+  burst_time?: string | null;
+  burst_count?: number;
+  burst_minutes?: number;
+  snippet?: PeakDaySnippetLine[];
 }
 
 export interface MediaAndRegrets {

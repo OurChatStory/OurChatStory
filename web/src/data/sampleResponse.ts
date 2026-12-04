@@ -85,6 +85,15 @@ export const sample: ChatData = {
     count: 140,
     top_words: ["tonight", "friday", "dinner"],
     top_sender: "Courtney",
+    burst_time: "11:42 PM",
+    burst_count: 18,
+    burst_minutes: 3,
+    snippet: [
+      { sender: "Shayne", text: "wait are you actually serious right now" },
+      { sender: "Courtney", text: "I AM LITERALLY OUTSIDE" },
+      { sender: "Shayne", text: "NO WAY 😭😭" },
+      { sender: "Courtney", text: "come down before my Uber leaves" },
+    ],
   },
   media_and_regrets: {
     total_links: 64,

@@ -26,7 +26,7 @@ _INFORMAL_RE = re.compile(
 )
 _LINK_RE = re.compile(r"https?://", re.IGNORECASE)
 _MEDIA_RE = re.compile(
-    r"(?:<media omitted>|image omitted|video omitted|audio omitted|sticker omitted|gif omitted|voice omitted|file omitted|document omitted|<media>)",
+    r"(?:<media omitted>|image omitted|video omitted|audio omitted|sticker omitted|gif omitted|voice omitted|contact card omitted|contact omitted|file omitted|document omitted|<media>)",
     re.IGNORECASE,
 )
 _DELETED_RE = re.compile(
@@ -42,6 +42,22 @@ _PLATFORM_RES = {
 }
 _SKIN_TONES = frozenset({"\U0001f3fb", "\U0001f3fc", "\U0001f3fd", "\U0001f3fe", "\U0001f3ff"})
 _EMOJI_DATA = emoji.EMOJI_DATA
+_SNIPPET_SKIP_RE = re.compile(
+    r"(?:"
+    r"https?://|www\."
+    r"|[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}"
+    r"|\b\d{3}[-.\s]?\d{3}[-.\s]?\d{4}\b"
+    r"|\d{7,}"
+    r"|\b(?:otp|password|passcode|routing|account number|ssn|cvv|zelle|venmo|iban|swift)\b"
+    r"|^(?:missed\s+)?(?:voice|video)\s+call\b"
+    r"|^poll:"
+    r")",
+    re.IGNORECASE,
+)
+_SNIPPET_ENERGY_RE = re.compile(
+    r"(?:[!?]{1,}|\b(?:haha+|lmao+|omg+|wait|bro|no way|wtf|literally|insane|crazy|yes+|no+)\b)",
+    re.IGNORECASE,
+)
 
 
 class WhatsAppChat:
@@ -64,19 +80,20 @@ class WhatsAppChat:
         phone_type = get_phone_type(lines[0])
         line_match = _LINE_RE[phone_type].match
 
-        # Merge multiline messages using list buffers instead of O(N^2) string +=
+        # Merge multiline messages using list buffers instead of O(N^2) string +=.
+        # Keep \u200e intact until parse_message_with_raw() so iOS system banners can be identified.
         merged = []
         buf = []
         for raw_line in lines:
             clean = (
                 raw_line.strip()
-                .replace("\u200e", "")
                 .replace("\r", "")
                 .replace("\u202f", "")
             )
+            match_candidate = clean.lstrip("\u200e\u200f")
             if not buf:
                 buf.append(clean)
-            elif line_match(clean):
+            elif line_match(match_candidate):
                 merged.append(buf[0] if len(buf) == 1 else "\n".join(buf))
                 buf = [clean]
             else:
@@ -98,14 +115,20 @@ class WhatsAppChat:
         raw_senders = []
         raw_messages = []
 
-        for time_str, sender, message, raw_message in parsed:
+        for time_str, sender, message, raw_message, is_sys in parsed:
+            if is_sys:
+                continue
             dt = parse_datetime(time_str, dayfirst)
             if dt is None:
                 continue
             if year is not None and dt.year != year:
                 continue
 
-            sender_str = "nan" if sender is None or sender != sender else str(sender).lstrip("~")
+            sender_str = (
+                "nan"
+                if sender is None or sender != sender
+                else str(sender).lstrip("~").strip()
+            )
 
             if sender_str != "nan":
                 raw_times.append(dt)
@@ -703,10 +726,155 @@ class WhatsAppChat:
             "words_per_message": words_per_message,
         }
 
+    def _extract_peak_day_snippet(self, valid_day: pd.DataFrame) -> dict:
+        """Pick a tight 3–4 line dialogue excerpt from the most intense 5-minute burst of the day."""
+        empty = {
+            "burst_time": None,
+            "burst_count": 0,
+            "burst_minutes": 0,
+            "snippet": [],
+        }
+        if valid_day.empty:
+            return empty
+
+        times = valid_day["time"].tolist()
+        senders = valid_day["sender"].tolist()
+        messages = valid_day["message"].tolist()
+        n = len(times)
+
+        # Clean & score each message for screenplay readability
+        clean_texts = []
+        usable = []
+        msg_energy = []
+        for raw in messages:
+            text = " ".join(str(raw).split()).strip()
+            if (
+                len(text) < 2
+                or len(text) > 140
+                or _SNIPPET_SKIP_RE.search(text)
+            ):
+                clean_texts.append("")
+                usable.append(False)
+                msg_energy.append(0.0)
+                continue
+
+            clean_texts.append(text)
+            usable.append(True)
+            score = 0.0
+            if 8 <= len(text) <= 82:
+                score += 1.5
+            elif len(text) <= 110:
+                score += 0.6
+            if _SNIPPET_ENERGY_RE.search(text):
+                score += 1.8
+            if not text.isascii():
+                score += 1.0
+            if any(w.isupper() and len(w) >= 3 for w in text.split()):
+                score += 1.2
+            msg_energy.append(score)
+
+        # Slide a 5-minute window to find the peak intensity burst
+        window_sec = 300.0
+        best_window = None
+        best_score = -1.0
+        right = 0
+
+        for left in range(n):
+            t_left = times[left]
+            while right < n and (times[right] - t_left).total_seconds() <= window_sec:
+                right += 1
+
+            usable_indices = [k for k in range(left, right) if usable[k]]
+            if len(usable_indices) < 3:
+                continue
+
+            window_senders = {senders[k] for k in usable_indices}
+            burst_count = right - left
+            energy_sum = sum(msg_energy[k] for k in usable_indices[:8])
+            w_score = (
+                burst_count * 1.4
+                + (7.0 if len(window_senders) >= 2 else 0.0)
+                + min(len(window_senders), 4) * 1.5
+                + energy_sum
+            )
+            if w_score > best_score:
+                best_score = w_score
+                best_window = (left, right, usable_indices)
+
+        # Fallback: relax to a 15-minute window if no 5-min window had 3 clean messages
+        if best_window is None:
+            right = 0
+            for left in range(n):
+                t_left = times[left]
+                while right < n and (times[right] - t_left).total_seconds() <= 900.0:
+                    right += 1
+                usable_indices = [k for k in range(left, right) if usable[k]]
+                if len(usable_indices) < 2:
+                    continue
+                window_senders = {senders[k] for k in usable_indices}
+                w_score = (right - left) + (5.0 if len(window_senders) >= 2 else 0.0)
+                if w_score > best_score:
+                    best_score = w_score
+                    best_window = (left, right, usable_indices)
+
+        if best_window is None:
+            return empty
+
+        w_left, w_right, usable_indices = best_window
+
+        # Pick the best 3–4 consecutive clean lines inside the burst, favoring speaker switches
+        target_len = min(4, len(usable_indices))
+        best_slice = usable_indices[:target_len]
+        best_slice_score = -1.0
+        for start in range(len(usable_indices) - target_len + 1):
+            cand = usable_indices[start : start + target_len]
+            switches = sum(
+                1 for j in range(1, len(cand)) if senders[cand[j]] != senders[cand[j - 1]]
+            )
+            c_score = switches * 3.5 + sum(msg_energy[k] for k in cand)
+            if c_score > best_slice_score:
+                best_slice_score = c_score
+                best_slice = cand
+
+        def trim_line(t: str, max_len: int = 84) -> str:
+            if len(t) <= max_len:
+                return t
+            cut = t[: max_len - 1].rsplit(" ", 1)[0]
+            return (cut if len(cut) >= 30 else t[: max_len - 1]).rstrip(".,;:") + "…"
+
+        snippet = [
+            {"sender": str(senders[k]), "text": trim_line(clean_texts[k])}
+            for k in best_slice
+        ]
+
+        first_dt = times[best_slice[0]]
+        hour_12 = first_dt.hour % 12 or 12
+        ampm = "PM" if first_dt.hour >= 12 else "AM"
+        burst_time = f"{hour_12}:{first_dt.minute:02d} {ampm}"
+
+        span_sec = max((times[w_right - 1] - times[w_left]).total_seconds(), 60.0)
+        burst_minutes = max(1, int(round(span_sec / 60.0)))
+
+        return {
+            "burst_time": burst_time,
+            "burst_count": int(w_right - w_left),
+            "burst_minutes": burst_minutes,
+            "snippet": snippet,
+        }
+
     def get_peak_day_story(self) -> dict:
-        """Return the single busiest calendar day, its total messages, top sender, and top 3 clue words."""
+        """Return the single busiest calendar day, its total messages, top sender, top 3 clue words, and peak burst snippet."""
         if self.df.empty:
-            return {"date": None, "count": 0, "top_words": [], "top_sender": None}
+            return {
+                "date": None,
+                "count": 0,
+                "top_words": [],
+                "top_sender": None,
+                "burst_time": None,
+                "burst_count": 0,
+                "burst_minutes": 0,
+                "snippet": [],
+            }
 
         peak_date = self.get_most_active_date()
         day_df = self.df[self.df["date"] == peak_date]
@@ -717,12 +885,14 @@ class WhatsAppChat:
             else None
         )
         day_words = [w["word"] for w in extract_top_words(day_df, limit=3)]
+        burst = self._extract_peak_day_snippet(valid_day)
 
         return {
             "date": str(peak_date),
             "count": int(len(day_df)),
             "top_words": day_words,
             "top_sender": top_sender,
+            **burst,
         }
 
     def get_media_and_regrets(self) -> dict:
@@ -765,8 +935,8 @@ class WhatsAppChat:
         for sender, raw_msg in zip(raw_valid["sender"], raw_valid["raw_message"]):
             if not isinstance(raw_msg, str):
                 continue
-            low_hint = "omitted" in raw_msg or "deleted" in raw_msg or "<MEDIA>" in raw_msg or "<Media" in raw_msg
-            if not low_hint:
+            raw_low = raw_msg.lower()
+            if "omitted" not in raw_low and "deleted" not in raw_low and "<media>" not in raw_low:
                 continue
             if media_search(raw_msg):
                 total_media += 1

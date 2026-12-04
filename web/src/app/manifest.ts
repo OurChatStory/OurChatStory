@@ -5,7 +5,7 @@ export default function manifest(): MetadataRoute.Manifest {
     name: "WhatsApp Wrapped 2026 — OurChatStory",
     short_name: "WhatsApp Wrapped",
     description:
-      "Unwrap your 2026 WhatsApp chat history into 13 shareable story cards. 100% private, open-source, zero database.",
+      "Unwrap your 2026 WhatsApp chat history into a shareable story. 100% private, open-source, zero database.",
     start_url: "/",
     display: "standalone",
     orientation: "portrait",
