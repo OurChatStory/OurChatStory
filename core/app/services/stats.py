@@ -68,7 +68,6 @@ def get_wrap(chats: str) -> dict:
 
         longest_session = wc.get_longest_session()
 
-        wordcloud = wc.get_wordcloud()
         top_words = wc.get_top_words()
 
         call_stats = wc.get_call_stats()
@@ -115,7 +114,6 @@ def get_wrap(chats: str) -> dict:
             "call_stats": call_stats,
             "friendship_score": friendship_score,
             "friendship_type": friendship_type,
-            "wordcloud": wordcloud,
             "top_words": top_words,
             "reply_and_style": reply_and_style,
             "peak_day_story": peak_day_story,

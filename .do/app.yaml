@@ -1,0 +1,76 @@
+# DigitalOcean App Platform spec for the OurChatStory core API (FastAPI).
+#
+# Create:  doctl apps create --spec .do/app.yaml
+# Update:  doctl apps update <APP_ID> --spec .do/app.yaml
+#
+# Only the `core/` directory of this monorepo is deployed. The web app is
+# hosted elsewhere and talks to this service over NEXT_PUBLIC_API_URL.
+name: ourchatstory-core
+
+# App Platform regions: ams, blr, fra, lon, nyc, sfo, sgp, syd, tor.
+region: blr
+
+services:
+  - name: core-api
+
+    github:
+      repo: OurChatStory/OurChatStory
+      branch: prod
+      deploy_on_push: true
+
+    # source_dir is the Docker build context; dockerfile_path is relative to
+    # the repo root (DigitalOcean treats these two differently).
+    source_dir: core
+    dockerfile_path: core/Dockerfile
+
+    # PORT is injected into the container with this value.
+    http_port: 8080
+
+    instance_count: 1
+    # 512 MiB ($5/mo, apps-s-1vcpu-0.5gb) can work for light traffic now that
+    # matplotlib/scipy/wordcloud are removed; 1 GiB gives comfortable headroom
+    # for large multi-year group exports.
+    #   apps-s-1vcpu-1gb-fixed  1 GiB  $10/mo  (no scaling)
+    #   apps-s-1vcpu-1gb        1 GiB  $12/mo  (manual scaling)
+    instance_size_slug: apps-s-1vcpu-1gb
+
+    health_check:
+      http_path: /
+      initial_delay_seconds: 20
+      period_seconds: 10
+      timeout_seconds: 5
+      failure_threshold: 5
+
+    envs:
+      - key: MODE
+        scope: RUN_TIME
+        value: prod
+      # Which year the wrap covers. Bump this each season.
+      - key: YEAR
+        scope: RUN_TIME
+        value: "2026"
+      - key: WRAPPED_YEAR
+        scope: RUN_TIME
+        value: "2026"
+      - key: LOG
+        scope: RUN_TIME
+        value: "0"
+      # Comma-separated browser origins allowed to call this API.
+      - key: CORS_ORIGINS
+        scope: RUN_TIME
+        value: "https://ourchatstory.co,https://www.ourchatstory.co,http://localhost:3000"
+      # uvicorn worker processes. Keep at 2 on 1 GiB; each worker loads its
+      # own copy of numpy/pandas (~70-90 MiB resident).
+      - key: WEB_CONCURRENCY
+        scope: RUN_TIME
+        value: "2"
+
+# Uncomment once the DNS records exist, then re-run `doctl apps update`.
+# Until then the app answers on its free <app-name>-<hash>.ondigitalocean.app
+# hostname, which already has TLS.
+#
+# domains:
+#   - domain: api.ourchatstory.co
+#     type: PRIMARY
+#     zone: ourchatstory.co
+#     minimum_tls_version: "1.2"

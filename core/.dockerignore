@@ -1,0 +1,14 @@
+.venv
+env
+__pycache__
+**/__pycache__
+*.py[cod]
+.env
+.git
+.gitignore
+.vscode
+notebooks
+README.md
+DEPLOY.md
+Procfile
+runtime.txt

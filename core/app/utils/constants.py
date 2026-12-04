@@ -16,8 +16,17 @@ REGEX = {
 MIN_CHATS_REQUIRED = 75
 MIN_MEMBERS_REQUIRED = 2
 MAX_EMOJIS = 5
-WORDCLOUD_WIDTH = int(os.getenv("WORDCLOUD_WIDTH")) or 480
-WORDCLOUD_HEIGHT = int(os.getenv("WORDCLOUD_HEIGHT")) or 640
-LOG = int(os.getenv("LOG")) or 0
+LOG = int(os.getenv("LOG") or 0)
+
+# Browser origins allowed to call this API, comma-separated. Set per
+# environment (App Platform env var) so the hosted API can serve preview
+# deployments and local dev without a code change.
+DEFAULT_CORS_ORIGINS = "http://localhost:3000,https://ourchatstory.co"
+CORS_ORIGINS = [
+    origin.strip()
+    for origin in (os.getenv("CORS_ORIGINS") or DEFAULT_CORS_ORIGINS).split(",")
+    if origin.strip()
+]
 
 logger.info("OurChatStory %s %s", YEAR, MODE)
+logger.info("CORS origins: %s", ", ".join(CORS_ORIGINS))

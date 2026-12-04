@@ -1,4 +1,5 @@
-from fastapi import APIRouter, Depends, HTTPException, UploadFile
+from fastapi import APIRouter, Depends, HTTPException
+from starlette.concurrency import run_in_threadpool
 
 from app.dependencies import get_chats
 from app.services.stats import get_wrap
@@ -12,7 +13,7 @@ logger = get_logger("app.routers.wrap")
 @router.post("/wrap", tags=["wrap"])
 async def wrap(chats: str = Depends(get_chats)):
     try:
-        return get_wrap(chats)
+        return await run_in_threadpool(get_wrap, chats)
     except HTTPException:
         raise
     except ValueError as exc:
