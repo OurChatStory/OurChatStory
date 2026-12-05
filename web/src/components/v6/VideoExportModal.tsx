@@ -8,6 +8,7 @@ import {
   IoDownloadOutline,
   IoFilmOutline,
   IoRefresh,
+  IoVolumeHigh,
 } from "react-icons/io5";
 import { ChatData } from "@/types/chat";
 import { SummaryPoster, SummaryTheme } from "./SummaryPoster";
@@ -79,8 +80,10 @@ export const VideoExportModal: React.FC<VideoExportModalProps> = ({
   const [videoResult, setVideoResult] = useState<VideoExportResult | null>(null);
   const [videoUrl, setVideoUrl] = useState<string | null>(null);
   const [isSharing, setIsSharing] = useState(false);
+  const [needsUnmuteTap, setNeedsUnmuteTap] = useState(false);
 
   const stageRef = useRef<HTMLDivElement>(null);
+  const videoPreviewRef = useRef<HTMLVideoElement>(null);
   const abortRef = useRef<AbortController | null>(null);
   const cachedThemeRef = useRef<string | null>(null);
 
@@ -460,6 +463,38 @@ export const VideoExportModal: React.FC<VideoExportModalProps> = ({
     }
   }, [buildFilename, drawData.group, handleDownload, isSharing, videoResult]);
 
+  // Attempt unmuted playback when ready; if browser autoplay policy blocks sound,
+  // start muted and show a one-tap "Tap for sound" button so the user always hears the beat.
+  useEffect(() => {
+    if (status !== "ready" || !videoUrl || !isOpen) return;
+    const vid = videoPreviewRef.current;
+    if (!vid) return;
+
+    vid.muted = false;
+    vid.volume = 1;
+    const playPromise = vid.play();
+    if (playPromise && typeof playPromise.catch === "function") {
+      playPromise
+        .then(() => {
+          setNeedsUnmuteTap(false);
+        })
+        .catch(() => {
+          vid.muted = true;
+          setNeedsUnmuteTap(true);
+          vid.play().catch(() => {});
+        });
+    }
+  }, [status, videoUrl, isOpen]);
+
+  const handleEnablePreviewSound = useCallback(() => {
+    const vid = videoPreviewRef.current;
+    if (!vid) return;
+    vid.muted = false;
+    vid.volume = 1;
+    vid.play().catch(() => {});
+    setNeedsUnmuteTap(false);
+  }, []);
+
   const handleClose = () => {
     if (status === "rendering") {
       abortRef.current?.abort();
@@ -594,15 +629,29 @@ export const VideoExportModal: React.FC<VideoExportModalProps> = ({
               {status === "ready" && videoUrl && (
                 <>
                   {/* Playable 9:16 Video Preview */}
-                  <div className="w-full max-w-[215px] mx-auto aspect-[9/16] rounded-[18px] overflow-hidden border border-white/15 bg-black shadow-[0_18px_50px_rgba(0,0,0,0.75)]">
+                  <div className="relative w-full max-w-[215px] mx-auto aspect-[9/16] rounded-[18px] overflow-hidden border border-white/15 bg-black shadow-[0_18px_50px_rgba(0,0,0,0.75)]">
                     <video
+                      ref={videoPreviewRef}
                       src={videoUrl}
                       controls
                       playsInline
-                      autoPlay
                       loop
+                      onVolumeChange={(e) => {
+                        const v = e.currentTarget;
+                        if (!v.muted && v.volume > 0) setNeedsUnmuteTap(false);
+                      }}
                       className="w-full h-full object-cover"
                     />
+                    {needsUnmuteTap && (
+                      <button
+                        type="button"
+                        onClick={handleEnablePreviewSound}
+                        className="absolute top-3 left-1/2 -translate-x-1/2 z-10 px-3 py-1.5 rounded-full bg-black/75 border border-white/25 backdrop-blur-md text-[11px] font-medium text-white inline-flex items-center gap-1.5 shadow-lg hover:bg-black/90 transition-colors cursor-pointer whitespace-nowrap"
+                      >
+                        <IoVolumeHigh size={13} className="text-[#2eff8a]" />
+                        Tap for sound
+                      </button>
+                    )}
                   </div>
 
                   {/* Fresh-Gesture Share & Save Buttons */}

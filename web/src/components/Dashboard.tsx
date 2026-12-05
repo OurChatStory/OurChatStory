@@ -71,7 +71,7 @@ const Dashboard: React.FC<DashboardProps> = ({
   const activeCardRef = useRef<HTMLDivElement>(null);
   const touchStartX = useRef<number | null>(null);
 
-  const sound = useStorySound(false);
+  const sound = useStorySound(true);
 
   const triggerToast = useCallback((msg: string) => {
     setShareToast(msg);
@@ -258,6 +258,7 @@ const Dashboard: React.FC<DashboardProps> = ({
           onUnwrapAnother={onOpenUploader}
           onPop={sound.playPop}
           onNotify={triggerToast}
+          onVideoModalChange={sound.setDucked}
         />
       ),
     });
@@ -269,12 +270,20 @@ const Dashboard: React.FC<DashboardProps> = ({
     onOpenUploader,
     sound.playPop,
     sound.playReveal,
+    sound.setDucked,
     triggerToast,
   ]);
 
   const safeIndex = Math.max(0, Math.min(storyIndex, slides.length - 1));
   const currentSlide = slides[safeIndex];
   const isLastSlide = safeIndex === slides.length - 1;
+
+  const { setSlide } = sound;
+
+  // Crossfade live background soundtrack to the current slide's unique track
+  useEffect(() => {
+    setSlide(currentSlide.id);
+  }, [currentSlide.id, setSlide]);
 
   const goNext = useCallback(() => {
     if (safeIndex < slides.length - 1) {

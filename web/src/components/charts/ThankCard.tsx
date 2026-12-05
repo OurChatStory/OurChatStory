@@ -26,6 +26,7 @@ interface ThankCardProps {
   onUnwrapAnother?: () => void;
   onPop?: () => void;
   onNotify?: (msg: string) => void;
+  onVideoModalChange?: (open: boolean) => void;
 }
 
 /**
@@ -39,6 +40,7 @@ const ThankCard: React.FC<ThankCardProps> = ({
   onUnwrapAnother,
   onPop,
   onNotify,
+  onVideoModalChange,
 }) => {
   const [themeId, setThemeId] = useState<SummaryThemeId>("thermal");
   const [isExporting, setIsExporting] = useState(false);
@@ -57,8 +59,14 @@ const ThankCard: React.FC<ThankCardProps> = ({
       unlockedAudioCtxRef.current.resume().catch(() => {});
     }
     onPop?.();
+    onVideoModalChange?.(true);
     setShowVideoModal(true);
-  }, [onPop]);
+  }, [onPop, onVideoModalChange]);
+
+  const handleCloseVideoModal = useCallback(() => {
+    setShowVideoModal(false);
+    onVideoModalChange?.(false);
+  }, [onVideoModalChange]);
 
   const activeTheme =
     SUMMARY_THEMES.find((t) => t.id === themeId) || SUMMARY_THEMES[0];
@@ -374,7 +382,7 @@ const ThankCard: React.FC<ThankCardProps> = ({
 
       <VideoExportModal
         isOpen={showVideoModal}
-        onClose={() => setShowVideoModal(false)}
+        onClose={handleCloseVideoModal}
         drawData={drawData}
         theme={activeTheme}
         unlockedAudioCtx={unlockedAudioCtxRef.current}

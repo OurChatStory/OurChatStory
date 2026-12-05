@@ -1,3 +1,5 @@
+import { renderTimelineSoundtrack } from "./storyAudioEngine";
+
 export type SlideSoundCue = "intro" | "next" | "pop" | "reveal";
 
 export interface VideoSlideInput {
@@ -26,7 +28,7 @@ const VIDEO_WIDTH = 720;
 const VIDEO_HEIGHT = 1280;
 const FPS = 24;
 const TRANSITION_SEC = 0.34;
-const SAMPLE_RATE = 48000;
+const DEFAULT_SAMPLE_RATE = 48000;
 
 function easeOutCubic(t: number): number {
   return 1 - Math.pow(1 - t, 3);
@@ -131,8 +133,8 @@ function renderTimelineFrame(
   }
 
   const totalDur = starts[slides.length - 1] + slides[slides.length - 1].durationSec;
-  if (totalDur - tSec < 0.22) {
-    const fadeOut = 1 - Math.max(0, (totalDur - tSec) / 0.22);
+  if (totalDur - tSec < 0.25) {
+    const fadeOut = 1 - Math.max(0, (totalDur - tSec) / 0.25);
     ctx.fillStyle = `rgba(6, 6, 10, ${fadeOut * 0.25})`;
     ctx.fillRect(0, 0, VIDEO_WIDTH, VIDEO_HEIGHT);
   }
@@ -144,132 +146,6 @@ function renderTimelineFrame(
     slideProgress,
     Boolean(cur.lightChrome)
   );
-}
-
-/**
- * Offline-synthesizes the exact OurChatStory tactile soundtrack (matching useStorySound.ts)
- * synced precisely to every slide transition, pop accent, and maj7 reveal arpeggio,
- * layered over a whisper-quiet ambient warm pad.
- */
-async function synthesizeStorySoundtrack(
-  slides: VideoSlideInput[],
-  starts: number[],
-  totalSec: number
-): Promise<AudioBuffer> {
-  const totalSamples = Math.ceil((totalSec + 0.2) * SAMPLE_RATE);
-  const OfflineCtx =
-    window.OfflineAudioContext ||
-    (window as unknown as { webkitOfflineAudioContext: typeof OfflineAudioContext })
-      .webkitOfflineAudioContext;
-
-  const offline = new OfflineCtx(2, totalSamples, SAMPLE_RATE);
-
-  const master = offline.createGain();
-  master.gain.value = 0.85;
-  master.connect(offline.destination);
-
-  const scheduleTone = (
-    freq: number,
-    startTime: number,
-    duration: number,
-    type: OscillatorType,
-    volume: number,
-    pan = 0
-  ) => {
-    if (startTime >= totalSec) return;
-    const osc = offline.createOscillator();
-    const gain = offline.createGain();
-
-    osc.type = type;
-    osc.frequency.setValueAtTime(freq, startTime);
-
-    gain.gain.setValueAtTime(0.0001, startTime);
-    gain.gain.exponentialRampToValueAtTime(volume, startTime + 0.015);
-    gain.gain.exponentialRampToValueAtTime(0.0001, startTime + duration);
-
-    osc.connect(gain);
-
-    if (typeof offline.createStereoPanner === "function") {
-      const panner = offline.createStereoPanner();
-      panner.pan.setValueAtTime(pan, startTime);
-      gain.connect(panner);
-      panner.connect(master);
-    } else {
-      gain.connect(master);
-    }
-
-    osc.start(startTime);
-    osc.stop(startTime + duration + 0.03);
-  };
-
-  // Whisper-quiet warm lo-fi ambient pad underneath (G2 + D3 + B3)
-  const padFreqs = [98.0, 146.83, 246.94];
-  for (const pf of padFreqs) {
-    const osc = offline.createOscillator();
-    const filter = offline.createBiquadFilter();
-    const gain = offline.createGain();
-
-    osc.type = "sine";
-    osc.frequency.setValueAtTime(pf, 0);
-
-    filter.type = "lowpass";
-    filter.frequency.setValueAtTime(420, 0);
-
-    gain.gain.setValueAtTime(0.0001, 0);
-    gain.gain.linearRampToValueAtTime(0.022, 0.9);
-    gain.gain.setValueAtTime(0.022, Math.max(0.95, totalSec - 0.9));
-    gain.gain.linearRampToValueAtTime(0.0001, totalSec);
-
-    osc.connect(filter);
-    filter.connect(gain);
-    gain.connect(master);
-
-    osc.start(0);
-    osc.stop(totalSec + 0.05);
-  }
-
-  slides.forEach((slide, idx) => {
-    const t = starts[idx];
-
-    if (slide.soundCue === "intro") {
-      const osc = offline.createOscillator();
-      const gain = offline.createGain();
-      osc.type = "sine";
-      osc.frequency.setValueAtTime(587.33, t + 0.05);
-      osc.frequency.exponentialRampToValueAtTime(880, t + 0.22);
-      gain.gain.setValueAtTime(0.0001, t + 0.05);
-      gain.gain.exponentialRampToValueAtTime(0.14, t + 0.08);
-      gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.34);
-      osc.connect(gain);
-      gain.connect(master);
-      osc.start(t + 0.05);
-      osc.stop(t + 0.38);
-
-      scheduleTone(392.0, t + 0.08, 0.55, "sine", 0.08, -0.2);
-      scheduleTone(587.33, t + 0.14, 0.55, "triangle", 0.06, 0.2);
-    } else if (slide.soundCue === "reveal") {
-      const notes = [392.0, 493.88, 587.33, 739.99, 987.77];
-      notes.forEach((n, nIdx) => {
-        scheduleTone(
-          n,
-          t + 0.04 + nIdx * 0.055,
-          0.52,
-          "sine",
-          0.11,
-          (nIdx - 2) * 0.14
-        );
-      });
-    } else {
-      scheduleTone(523.25, t + 0.02, 0.16, "sine", 0.12, -0.15);
-      scheduleTone(659.25, t + 0.065, 0.2, "triangle", 0.095, 0.15);
-
-      if (slide.soundCue === "pop") {
-        scheduleTone(740.0, t + 0.42, 0.11, "sine", 0.095, 0);
-      }
-    }
-  });
-
-  return await offline.startRendering();
 }
 
 /**
@@ -343,7 +219,6 @@ async function probeWebCodecsSupport(): Promise<{
     return null;
   }
 
-  // Level 3.1 (0x1f) is the exact H.264 level for 720x1280 @ 24-30fps and widest mobile/Safari support
   const videoCodecs = [
     "avc1.4d001f", // H.264 Main Level 3.1
     "avc1.42001f", // H.264 Baseline Level 3.1
@@ -377,8 +252,8 @@ async function probeWebCodecsSupport(): Promise<{
   const audioConfig: AudioEncoderConfig = {
     codec: "mp4a.40.2",
     numberOfChannels: 2,
-    sampleRate: SAMPLE_RATE,
-    bitrate: 128_000,
+    sampleRate: DEFAULT_SAMPLE_RATE,
+    bitrate: 160_000,
   };
 
   try {
@@ -405,6 +280,7 @@ async function encodeWithWebCodecs(
 ): Promise<VideoExportResult> {
   const { Muxer, ArrayBufferTarget } = await import("mp4-muxer");
 
+  const sampleRate = audioBuffer.sampleRate;
   const target = new ArrayBufferTarget();
   const muxer = new Muxer({
     target,
@@ -416,7 +292,7 @@ async function encodeWithWebCodecs(
     audio: {
       codec: "aac",
       numberOfChannels: 2,
-      sampleRate: SAMPLE_RATE,
+      sampleRate,
     },
     fastStart: "in-memory",
     firstTimestampBehavior: "offset",
@@ -446,21 +322,21 @@ async function encodeWithWebCodecs(
       encoderError = err instanceof Error ? err : new Error(String(err));
     },
   });
-  audioEncoder.configure(configs.audioConfig);
+  audioEncoder.configure({ ...configs.audioConfig, sampleRate });
 
   try {
     // 1. Encode & flush audio first with backpressure + stall protection (~100ms)
     onProgress?.({
       phase: "encoding",
       percent: 2,
-      detail: "Mixing sound effects...",
+      detail: "Mixing beat & sound effects...",
     });
 
     const left = audioBuffer.getChannelData(0);
     const right = audioBuffer.numberOfChannels > 1 ? audioBuffer.getChannelData(1) : left;
     const totalAudioFrames = Math.min(
       audioBuffer.length,
-      Math.ceil(totalSec * SAMPLE_RATE)
+      Math.ceil(totalSec * sampleRate)
     );
     const chunkSize = 2048;
 
@@ -473,16 +349,17 @@ async function encodeWithWebCodecs(
       const count = Math.min(chunkSize, totalAudioFrames - offset);
       const planar = new Float32Array(count * 2);
       for (let i = 0; i < count; i++) {
-        planar[i] = Math.tanh(left[offset + i]);
-        planar[count + i] = Math.tanh(right[offset + i]);
+        // Gentle ceiling limiter keeping peaks crisp around -0.8 dB
+        planar[i] = Math.tanh(left[offset + i] * 0.92);
+        planar[count + i] = Math.tanh(right[offset + i] * 0.92);
       }
 
       const audioData = new AudioData({
         format: "f32-planar",
-        sampleRate: SAMPLE_RATE,
+        sampleRate,
         numberOfFrames: count,
         numberOfChannels: 2,
-        timestamp: Math.round((offset / SAMPLE_RATE) * 1_000_000),
+        timestamp: Math.round((offset / sampleRate) * 1_000_000),
         data: planar,
       });
       audioEncoder.encode(audioData);
@@ -568,7 +445,6 @@ async function encodeWithMediaRecorder(
   slides: VideoSlideInput[],
   starts: number[],
   totalSec: number,
-  audioBuffer: AudioBuffer,
   unlockedAudioCtx?: AudioContext | null,
   onProgress?: (p: VideoExportProgress) => void,
   signal?: AbortSignal
@@ -594,18 +470,31 @@ async function encodeWithMediaRecorder(
   const ctx = canvas.getContext("2d", { alpha: false });
   if (!ctx) throw new Error("Could not create 2D canvas context");
 
-  const videoStream = canvas.captureStream(FPS);
-
   const AudioCtx =
     window.AudioContext ||
     (window as unknown as { webkitAudioContext: typeof AudioContext })
       .webkitAudioContext;
 
   const ownsCtx = !unlockedAudioCtx || unlockedAudioCtx.state === "closed";
-  const audioCtx = ownsCtx
-    ? new AudioCtx({ sampleRate: SAMPLE_RATE })
-    : unlockedAudioCtx;
+  const audioCtx = ownsCtx ? new AudioCtx() : unlockedAudioCtx;
 
+  if (audioCtx.state === "suspended") {
+    await audioCtx.resume().catch(() => {});
+  }
+
+  // Render per-slide cinematic soundtrack at exact hardware sampleRate so Safari never drops the track
+  const audioBuffer = await renderTimelineSoundtrack(
+    slides.map((s) => ({
+      id: s.id,
+      durationSec: s.durationSec,
+      isReveal: s.soundCue === "reveal",
+    })),
+    starts,
+    totalSec,
+    audioCtx.sampleRate || DEFAULT_SAMPLE_RATE
+  );
+
+  const videoStream = canvas.captureStream(FPS);
   const dest = audioCtx.createMediaStreamDestination();
   const source = audioCtx.createBufferSource();
   source.buffer = audioBuffer;
@@ -620,8 +509,12 @@ async function encodeWithMediaRecorder(
   const recorder = new MediaRecorder(
     combined,
     chosenMime
-      ? { mimeType: chosenMime, videoBitsPerSecond: 3_000_000 }
-      : { videoBitsPerSecond: 3_000_000 }
+      ? {
+          mimeType: chosenMime,
+          videoBitsPerSecond: 3_000_000,
+          audioBitsPerSecond: 160_000,
+        }
+      : { videoBitsPerSecond: 3_000_000, audioBitsPerSecond: 160_000 }
   );
 
   recorder.ondataavailable = (ev) => {
@@ -634,9 +527,6 @@ async function encodeWithMediaRecorder(
   });
 
   renderTimelineFrame(ctx, slides, starts, 0);
-  if (audioCtx.state === "suspended") {
-    await audioCtx.resume().catch(() => {});
-  }
 
   recorder.start(250);
   source.start(0);
@@ -724,8 +614,8 @@ export async function blobToImage(blob: Blob): Promise<HTMLImageElement> {
 }
 
 /**
- * Create & unlock an AudioContext synchronously inside a user tap handler so
- * Safari permits audio mixing even if encoding starts seconds later.
+ * Create & genuinely unlock an AudioContext synchronously inside a user tap handler
+ * by playing a 1-sample silent buffer (required by iOS Safari WebKit).
  */
 export function createUnlockedAudioContext(): AudioContext | null {
   if (typeof window === "undefined") return null;
@@ -739,6 +629,11 @@ export function createUnlockedAudioContext(): AudioContext | null {
     if (ctx.state === "suspended") {
       ctx.resume().catch(() => {});
     }
+    const silent = ctx.createBuffer(1, 1, ctx.sampleRate);
+    const src = ctx.createBufferSource();
+    src.buffer = silent;
+    src.connect(ctx.destination);
+    src.start(0);
     return ctx;
   } catch {
     return null;
@@ -747,7 +642,7 @@ export function createUnlockedAudioContext(): AudioContext | null {
 
 /**
  * Build a complete 9:16 HD MP4 video with all slides, smooth transitions,
- * top story progress bars, and synthesized OurChatStory sound effects.
+ * top story progress bars, and an upbeat synthesized Wrapped soundtrack.
  */
 export async function generateStoryVideo(
   slides: VideoSlideInput[],
@@ -767,14 +662,24 @@ export async function generateStoryVideo(
   }
   const totalSec = cursor;
 
-  const audioBuffer = await synthesizeStorySoundtrack(slides, starts, totalSec);
-
   if (signal?.aborted) throw new DOMException("Aborted", "AbortError");
 
-  // Prefer fast hardware-accelerated WebCodecs H.264 + AAC -> MP4 (~4-8s)
+  // Prefer fast hardware-accelerated WebCodecs H.264 + AAC -> MP4 (~5-8s)
   const webCodecs = await probeWebCodecsSupport();
   if (webCodecs) {
     try {
+      const audioBuffer = await renderTimelineSoundtrack(
+        slides.map((s) => ({
+          id: s.id,
+          durationSec: s.durationSec,
+          isReveal: s.soundCue === "reveal",
+        })),
+        starts,
+        totalSec,
+        DEFAULT_SAMPLE_RATE
+      );
+      if (signal?.aborted) throw new DOMException("Aborted", "AbortError");
+
       return await encodeWithWebCodecs(
         slides,
         starts,
@@ -794,7 +699,6 @@ export async function generateStoryVideo(
     slides,
     starts,
     totalSec,
-    audioBuffer,
     unlockedAudioCtx,
     onProgress,
     signal

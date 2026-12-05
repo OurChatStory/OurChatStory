@@ -1,119 +1,312 @@
 "use client";
 
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import {
+  createHallReverbBuffer,
+  getSlideTrack,
+  scheduleSlideTrack,
+} from "@/utils/storyAudioEngine";
+
+interface AudioRig {
+  ctx: AudioContext;
+  master: GainNode;
+  dryBus: GainNode;
+  reverb: ConvolverNode;
+}
 
 /**
- * Lightweight zero-dependency Web Audio API synthesizer for interactive
- * tactile feedback across the v6 Story Player & UI.
+ * Live studio-warm Story Soundtrack hook.
+ * Eases in gently over 1.4s on story start, crossfades smoothly (0.65s) between
+ * each slide's bespoke track, and ducks cleanly during MP4 video preview/export.
  */
-export function useStorySound(initialEnabled = false) {
+export function useStorySound(initialEnabled = true) {
   const [enabled, setEnabled] = useState(initialEnabled);
-  const ctxRef = useRef<AudioContext | null>(null);
+  const [ducked, setDucked] = useState(false);
 
-  const ensureContext = useCallback(() => {
+  const rigRef = useRef<AudioRig | null>(null);
+  const activeSegBusRef = useRef<GainNode | null>(null);
+  const loopTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const currentSlideRef = useRef<string>("cover");
+  const hasPlayedFirstRef = useRef(false);
+  const enabledRef = useRef(initialEnabled);
+  const duckedRef = useRef(false);
+
+  enabledRef.current = enabled;
+  duckedRef.current = ducked;
+
+  const ensureRig = useCallback((): AudioRig | null => {
     if (typeof window === "undefined") return null;
-    if (!ctxRef.current) {
-      const AudioCtx =
-        window.AudioContext ||
-        (window as unknown as { webkitAudioContext: typeof AudioContext })
-          .webkitAudioContext;
-      if (AudioCtx) {
-        ctxRef.current = new AudioCtx();
+    if (rigRef.current && rigRef.current.ctx.state !== "closed") {
+      if (rigRef.current.ctx.state === "suspended") {
+        rigRef.current.ctx.resume().catch(() => {});
       }
+      return rigRef.current;
     }
-    if (ctxRef.current && ctxRef.current.state === "suspended") {
-      ctxRef.current.resume().catch(() => {});
+
+    const AudioCtx =
+      window.AudioContext ||
+      (window as unknown as { webkitAudioContext: typeof AudioContext })
+        .webkitAudioContext;
+    if (!AudioCtx) return null;
+
+    const ctx = new AudioCtx();
+    const compressor = ctx.createDynamicsCompressor();
+    compressor.threshold.setValueAtTime(-16, ctx.currentTime);
+    compressor.knee.setValueAtTime(18, ctx.currentTime);
+    compressor.ratio.setValueAtTime(3.2, ctx.currentTime);
+
+    const master = ctx.createGain();
+    master.gain.setValueAtTime(0.0001, ctx.currentTime);
+    master.gain.setTargetAtTime(0.85, ctx.currentTime, 0.45); // Silky global ease-in
+    compressor.connect(master);
+    master.connect(ctx.destination);
+
+    const dryBus = ctx.createGain();
+    dryBus.gain.value = 0.82;
+    dryBus.connect(compressor);
+
+    const reverb = ctx.createConvolver();
+    reverb.buffer = createHallReverbBuffer(ctx, 1.6);
+    const wetBus = ctx.createGain();
+    wetBus.gain.value = 0.68;
+    reverb.connect(wetBus);
+    wetBus.connect(compressor);
+
+    if (ctx.state === "suspended") {
+      ctx.resume().catch(() => {});
     }
-    return ctxRef.current;
+
+    rigRef.current = { ctx, master, dryBus, reverb };
+    return rigRef.current;
   }, []);
 
-  const playTone = useCallback(
-    (
-      freq: number,
-      duration = 0.14,
-      type: OscillatorType = "sine",
-      volume = 0.06,
-      delay = 0
-    ) => {
-      const ctx = ensureContext();
-      if (!ctx) return;
+  const stopActiveTrack = useCallback((fadeSec = 0.55) => {
+    if (loopTimerRef.current) {
+      clearTimeout(loopTimerRef.current);
+      loopTimerRef.current = null;
+    }
+    const prevBus = activeSegBusRef.current;
+    const rig = rigRef.current;
+    activeSegBusRef.current = null;
 
-      const now = ctx.currentTime + delay;
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
+    if (prevBus && rig && rig.ctx.state !== "closed") {
+      const now = rig.ctx.currentTime;
+      try {
+        prevBus.gain.cancelScheduledValues(now);
+        const curVal = Math.max(0.0001, prevBus.gain.value);
+        prevBus.gain.setValueAtTime(curVal, now);
+        prevBus.gain.linearRampToValueAtTime(0.0001, now + fadeSec);
+        setTimeout(() => {
+          try {
+            prevBus.disconnect();
+          } catch {
+            // Already disconnected
+          }
+        }, Math.ceil(fadeSec * 1000) + 100);
+      } catch {
+        // Ignore teardown races
+      }
+    }
+  }, []);
 
-      osc.type = type;
-      osc.frequency.setValueAtTime(freq, now);
+  const startSlideLoop = useCallback(
+    (slideId: string) => {
+      if (!enabledRef.current || duckedRef.current) return;
+      const rig = ensureRig();
+      if (!rig) return;
 
-      gain.gain.setValueAtTime(0.0001, now);
-      gain.gain.exponentialRampToValueAtTime(volume, now + 0.015);
-      gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+      stopActiveTrack(0.55);
 
-      osc.connect(gain);
-      gain.connect(ctx.destination);
+      const track = getSlideTrack(slideId);
+      const fourBarsSec = (60 / track.bpm) * 16;
+      const chunkDur = Math.max(8, Math.min(14, fourBarsSec));
+      const overlapSec = 0.65;
 
-      osc.start(now);
-      osc.stop(now + duration + 0.02);
+      const isInitialEntry = !hasPlayedFirstRef.current;
+      hasPlayedFirstRef.current = true;
+
+      const scheduleNextChunk = (isFirst: boolean) => {
+        if (!enabledRef.current || duckedRef.current) return;
+        if (currentSlideRef.current !== slideId) return;
+        const r = rigRef.current;
+        if (!r || r.ctx.state === "closed") return;
+
+        const startAt = r.ctx.currentTime + 0.04;
+        const fadeIn = isFirst ? (isInitialEntry ? 1.45 : 0.72) : overlapSec;
+        const segBus = scheduleSlideTrack(
+          r.ctx,
+          r.dryBus,
+          r.reverb,
+          slideId,
+          startAt,
+          chunkDur + overlapSec,
+          fadeIn,
+          overlapSec
+        );
+        activeSegBusRef.current = segBus;
+
+        loopTimerRef.current = setTimeout(() => {
+          scheduleNextChunk(false);
+        }, Math.max(1000, (chunkDur - 0.12) * 1000));
+      };
+
+      scheduleNextChunk(true);
     },
-    [ensureContext]
+    [ensureRig, stopActiveTrack]
   );
 
-  const playNext = useCallback(() => {
-    if (!enabled) return;
-    // Crisp glassy two-note ascending chime
-    playTone(523.25, 0.14, "sine", 0.045, 0); // C5
-    playTone(659.25, 0.18, "triangle", 0.035, 0.045); // E5
-  }, [enabled, playTone]);
+  const setSlide = useCallback(
+    (slideId: string) => {
+      const changed = currentSlideRef.current !== slideId;
+      currentSlideRef.current = slideId;
+      if (!enabledRef.current || duckedRef.current) return;
+      if (changed || !activeSegBusRef.current) {
+        startSlideLoop(slideId);
+      }
+    },
+    [startSlideLoop]
+  );
 
-  const playPrev = useCallback(() => {
-    if (!enabled) return;
-    playTone(440, 0.12, "sine", 0.04, 0); // A4
-    playTone(392, 0.15, "triangle", 0.03, 0.04); // G4
-  }, [enabled, playTone]);
+  useEffect(() => {
+    if (enabled && !ducked) {
+      startSlideLoop(currentSlideRef.current);
+    } else {
+      stopActiveTrack(0.45);
+    }
+  }, [enabled, ducked, startSlideLoop, stopActiveTrack]);
 
+  // If browser autoplay suspended AudioContext on initial mount, ease in on first tap/key
+  useEffect(() => {
+    if (!enabled) return;
+    const onFirstGesture = () => {
+      const rig = rigRef.current;
+      if (rig && rig.ctx.state === "suspended") {
+        rig.ctx
+          .resume()
+          .then(() => {
+            if (enabledRef.current && !duckedRef.current) {
+              hasPlayedFirstRef.current = false;
+              startSlideLoop(currentSlideRef.current);
+            }
+          })
+          .catch(() => {});
+      }
+    };
+    window.addEventListener("pointerdown", onFirstGesture, { once: true, passive: true });
+    window.addEventListener("keydown", onFirstGesture, { once: true, passive: true });
+    return () => {
+      window.removeEventListener("pointerdown", onFirstGesture);
+      window.removeEventListener("keydown", onFirstGesture);
+    };
+  }, [enabled, startSlideLoop]);
+
+  // Smooth fade-out & clean teardown when exiting Story Player
+  useEffect(() => {
+    return () => {
+      if (loopTimerRef.current) clearTimeout(loopTimerRef.current);
+      const rig = rigRef.current;
+      rigRef.current = null;
+      if (rig && rig.ctx.state !== "closed") {
+        try {
+          const now = rig.ctx.currentTime;
+          rig.master.gain.cancelScheduledValues(now);
+          rig.master.gain.setValueAtTime(Math.max(0.0001, rig.master.gain.value), now);
+          rig.master.gain.linearRampToValueAtTime(0.0001, now + 0.28);
+          setTimeout(() => {
+            rig.ctx.close().catch(() => {});
+          }, 340);
+        } catch {
+          rig.ctx.close().catch(() => {});
+        }
+      }
+    };
+  }, []);
+
+  // Let the musical crossfade carry slide transitions cleanly (zero noisy clicks/whooshes!)
+  const playNext = useCallback(() => {}, []);
+  const playPrev = useCallback(() => {}, []);
+
+  // Gentle in-key warm chord swell on Bond Status reveal
   const playReveal = useCallback(() => {
-    if (!enabled) return;
-    // Lush holographic maj7 arpeggio shimmer
-    const notes = [392.0, 493.88, 587.33, 739.99, 987.77];
-    notes.forEach((n, idx) => {
-      playTone(n, 0.45, "sine", 0.04, idx * 0.055);
-    });
-  }, [enabled, playTone]);
+    if (!enabledRef.current || duckedRef.current) return;
+    const rig = ensureRig();
+    if (!rig) return;
+    const { ctx, dryBus, reverb } = rig;
+    const track = getSlideTrack(currentSlideRef.current);
+    const chord = track.chords[0];
+    const now = ctx.currentTime;
 
+    chord.forEach((freq, idx) => {
+      const osc = ctx.createOscillator();
+      const filter = ctx.createBiquadFilter();
+      const gain = ctx.createGain();
+      const t = now + idx * 0.055;
+
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(freq * 2, t);
+      filter.type = "lowpass";
+      filter.frequency.setValueAtTime(1200, t);
+
+      gain.gain.setValueAtTime(0.0001, t);
+      gain.gain.linearRampToValueAtTime(0.055, t + 0.04);
+      gain.gain.exponentialRampToValueAtTime(0.0001, t + 1.25);
+
+      osc.connect(filter);
+      filter.connect(gain);
+      gain.connect(dryBus);
+      gain.connect(reverb);
+      osc.start(t);
+      osc.stop(t + 1.3);
+    });
+  }, [ensureRig]);
+
+  // Soft muffled warm hum touch when user taps a word/emoji/swatch (no sharp "tink")
   const playPop = useCallback(() => {
-    if (!enabled) return;
-    playTone(740, 0.09, "sine", 0.035, 0);
-  }, [enabled, playTone]);
+    if (!enabledRef.current || duckedRef.current) return;
+    const rig = ensureRig();
+    if (!rig) return;
+    const { ctx, dryBus, reverb } = rig;
+    const track = getSlideTrack(currentSlideRef.current);
+    const validNotes = track.melody.filter((n): n is number => n !== null);
+    const note = (validNotes[Math.floor(Math.random() * validNotes.length)] || 440) * 0.5;
+    const now = ctx.currentTime;
+
+    const osc = ctx.createOscillator();
+    const filter = ctx.createBiquadFilter();
+    const gain = ctx.createGain();
+    osc.type = "sine";
+    osc.frequency.setValueAtTime(note, now);
+    filter.type = "lowpass";
+    filter.frequency.setValueAtTime(620, now);
+
+    gain.gain.setValueAtTime(0.0001, now);
+    gain.gain.linearRampToValueAtTime(0.06, now + 0.08);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.65);
+
+    osc.connect(filter);
+    filter.connect(gain);
+    gain.connect(dryBus);
+    gain.connect(reverb);
+    osc.start(now);
+    osc.stop(now + 0.7);
+  }, [ensureRig]);
 
   const toggle = useCallback(() => {
     setEnabled((prev) => {
       const next = !prev;
       if (next) {
-        // Immediate audio feedback when user turns sound on
-        const ctx = ensureContext();
-        if (ctx) {
-          const now = ctx.currentTime;
-          const osc = ctx.createOscillator();
-          const gain = ctx.createGain();
-          osc.type = "sine";
-          osc.frequency.setValueAtTime(587.33, now);
-          osc.frequency.exponentialRampToValueAtTime(880, now + 0.14);
-          gain.gain.setValueAtTime(0.0001, now);
-          gain.gain.exponentialRampToValueAtTime(0.05, now + 0.02);
-          gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.22);
-          osc.connect(gain);
-          gain.connect(ctx.destination);
-          osc.start(now);
-          osc.stop(now + 0.24);
-        }
+        hasPlayedFirstRef.current = false;
+        ensureRig();
       }
       return next;
     });
-  }, [ensureContext]);
+  }, [ensureRig]);
 
   return {
     enabled,
     toggle,
+    setSlide,
+    setDucked,
     playNext,
     playPrev,
     playReveal,
