@@ -8,13 +8,14 @@ import { formatReplySpeed } from "@/utils/parser";
 
 interface ReplyDuelProps {
   drawData: ChatData;
+  forPDF?: boolean;
 }
 
 /**
  * Reply Speed Duel & Longest Uninterrupted Double-Text Streak.
  * Unboxed editorial poster with balanced golden-ratio spacing.
  */
-const ReplyDuel: React.FC<ReplyDuelProps> = ({ drawData }) => {
+const ReplyDuel: React.FC<ReplyDuelProps> = ({ drawData, forPDF = false }) => {
   const style = drawData.reply_and_style;
   const replyTimes = style?.reply_times || [];
   const fastest = replyTimes[0];
@@ -26,7 +27,7 @@ const ReplyDuel: React.FC<ReplyDuelProps> = ({ drawData }) => {
   const slowFmt = second ? formatReplySpeed(second.median_seconds) : { value: "5", unit: "min" };
 
   return (
-    <StoryCardShell bgColor="#07070c">
+    <StoryCardShell bgColor="#07070c" forPDF={forPDF}>
       {/* Subtle Dual Cool/Warm Studio Halo */}
       <div
         aria-hidden="true"
@@ -41,7 +42,7 @@ const ReplyDuel: React.FC<ReplyDuelProps> = ({ drawData }) => {
         <div className="w-full flex-1 max-h-[510px] flex flex-col justify-between">
           {/* Top Header */}
           <motion.div
-            initial={{ opacity: 0, y: -12 }}
+            initial={forPDF ? false : { opacity: 0, y: -12 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.5 }}
             className="text-center"
@@ -57,7 +58,7 @@ const ReplyDuel: React.FC<ReplyDuelProps> = ({ drawData }) => {
           {/* Middle: 1:1 Side-by-Side Speed Duel OR Group Top 3 Fastest */}
           {isOneOnOne && fastest && second ? (
             <motion.div
-              initial={{ opacity: 0, scale: 0.94 }}
+              initial={forPDF ? false : { opacity: 0, scale: 0.94 }}
               animate={{ opacity: 1, scale: 1 }}
               transition={{ duration: 0.6, delay: 0.14, ease: [0.22, 1, 0.36, 1] }}
               className="grid grid-cols-2 items-center text-center relative py-2"
@@ -112,7 +113,7 @@ const ReplyDuel: React.FC<ReplyDuelProps> = ({ drawData }) => {
                 return (
                   <motion.div
                     key={entry.member}
-                    initial={{ opacity: 0, x: -12 }}
+                    initial={forPDF ? false : { opacity: 0, x: -12 }}
                     animate={{ opacity: 1, x: 0 }}
                     transition={{ delay: 0.12 + idx * 0.08 }}
                     className="py-3 flex items-baseline justify-between relative"
@@ -141,7 +142,7 @@ const ReplyDuel: React.FC<ReplyDuelProps> = ({ drawData }) => {
           {/* Bottom: Longest Uninterrupted Double-Text Monologue */}
           {monologue && monologue.count >= 2 && (
             <motion.div
-              initial={{ opacity: 0, y: 14 }}
+              initial={forPDF ? false : { opacity: 0, y: 14 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: 0.35, duration: 0.55 }}
               className="pt-5 relative text-center"

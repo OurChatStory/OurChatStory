@@ -181,7 +181,7 @@ export const ThermalAurora: React.FC<ThermalAuroraProps> = ({
     return (
       <div
         aria-hidden="true"
-        className={`pointer-events-none select-none ${
+        className={`pointer-events-none select-none w-full h-full ${
           variant === "cover" ? "aurora-static-cover" : "aurora-static-hero"
         } ${className}`}
       />

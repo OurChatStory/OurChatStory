@@ -9,6 +9,7 @@ import { formatCompactNumber, formatShortMonthDay } from "@/utils/parser";
 
 interface PeakDayStoryProps {
   drawData: ChatData;
+  forPDF?: boolean;
 }
 
 const SPEAKER_TINTS = ["#b8c4ff", "#2eff8a", "#ffb88c", "#d5b8ff"];
@@ -17,7 +18,7 @@ const SPEAKER_TINTS = ["#b8c4ff", "#2eff8a", "#ffb88c", "#d5b8ff"];
  * The Day Everything Happened — single busiest calendar date of the year
  * paired with a 35mm screenplay dialogue excerpt from its most intense burst.
  */
-const PeakDayStory: React.FC<PeakDayStoryProps> = ({ drawData }) => {
+const PeakDayStory: React.FC<PeakDayStoryProps> = ({ drawData, forPDF = false }) => {
   const [isBlurred, setIsBlurred] = useState(false);
 
   const story = drawData.peak_day_story;
@@ -47,11 +48,11 @@ const PeakDayStory: React.FC<PeakDayStoryProps> = ({ drawData }) => {
   }, [story?.burst_count, story?.burst_minutes]);
 
   return (
-    <StoryCardShell bgColor="#07070b">
+    <StoryCardShell bgColor="#07070b" forPDF={forPDF}>
       {/* Subtle Crimson-Violet Cinema Vignette */}
       <div
         aria-hidden="true"
-        className="absolute inset-0 animate-aura-pulse"
+        className={`absolute inset-0 ${forPDF ? "" : "animate-aura-pulse"}`}
         style={{
           background:
             "radial-gradient(ellipse 80% 44% at 50% 34%, rgba(255,77,77,0.28) 0%, rgba(124,77,255,0.22) 48%, transparent 80%)",
@@ -63,7 +64,7 @@ const PeakDayStory: React.FC<PeakDayStoryProps> = ({ drawData }) => {
         <div className="w-full flex-1 max-h-[530px] flex flex-col justify-between">
           {/* Top Header: Eyebrow + Editorial Calendar Date */}
           <motion.div
-            initial={{ opacity: 0, y: -12 }}
+            initial={forPDF ? false : { opacity: 0, y: -12 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.5 }}
             className="text-center"
@@ -92,7 +93,7 @@ const PeakDayStory: React.FC<PeakDayStoryProps> = ({ drawData }) => {
           {/* Center: 35mm Screenplay Excerpt from Peak Burst */}
           {hasSnippet ? (
             <motion.div
-              initial={{ opacity: 0, y: 12 }}
+              initial={forPDF ? false : { opacity: 0, y: 12 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.55, delay: 0.14 }}
               className="w-full"
@@ -130,7 +131,7 @@ const PeakDayStory: React.FC<PeakDayStoryProps> = ({ drawData }) => {
                   return (
                     <motion.div
                       key={`${idx}-${line.sender}`}
-                      initial={{ opacity: 0, x: -8 }}
+                      initial={forPDF ? false : { opacity: 0, x: -8 }}
                       animate={{ opacity: 1, x: 0 }}
                       transition={{ delay: 0.22 + idx * 0.12, duration: 0.4 }}
                     >
@@ -154,7 +155,7 @@ const PeakDayStory: React.FC<PeakDayStoryProps> = ({ drawData }) => {
             </motion.div>
           ) : (
             <motion.div
-              initial={{ opacity: 0, y: 14 }}
+              initial={forPDF ? false : { opacity: 0, y: 14 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: 0.3, duration: 0.5 }}
               className="flex flex-col items-center gap-3"
@@ -179,7 +180,7 @@ const PeakDayStory: React.FC<PeakDayStoryProps> = ({ drawData }) => {
 
           {/* Bottom Quiet Burst Stamp */}
           <motion.p
-            initial={{ opacity: 0 }}
+            initial={forPDF ? false : { opacity: 0 }}
             animate={{ opacity: 1 }}
             transition={{ delay: 0.6, duration: 0.5 }}
             className="font-mono text-[10px] tracking-[0.22em] uppercase text-white/45 text-center"

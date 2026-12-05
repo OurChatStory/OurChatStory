@@ -8,6 +8,7 @@ import { formatCompactNumber } from "@/utils/parser";
 
 interface LinksAndRegretsProps {
   drawData: ChatData;
+  forPDF?: boolean;
 }
 
 /**
@@ -15,7 +16,7 @@ interface LinksAndRegretsProps {
  * Dynamically renders only non-zero platform links, media drops, and deleted texts
  * in an uncrowded Swiss typographic poster.
  */
-const LinksAndRegrets: React.FC<LinksAndRegretsProps> = ({ drawData }) => {
+const LinksAndRegrets: React.FC<LinksAndRegretsProps> = ({ drawData, forPDF = false }) => {
   const m = drawData.media_and_regrets;
   const platforms = m?.platforms || {};
 
@@ -116,7 +117,7 @@ const LinksAndRegrets: React.FC<LinksAndRegretsProps> = ({ drawData }) => {
     : "Receipts from your 2026 chat history.";
 
   return (
-    <StoryCardShell bgColor="#07070c">
+    <StoryCardShell bgColor="#07070c" forPDF={forPDF}>
       <div
         aria-hidden="true"
         className="absolute inset-0"
@@ -130,7 +131,7 @@ const LinksAndRegrets: React.FC<LinksAndRegretsProps> = ({ drawData }) => {
         <div className="w-full flex-1 max-h-[520px] flex flex-col justify-between">
           {/* Header */}
           <motion.div
-            initial={{ opacity: 0, y: -12 }}
+            initial={forPDF ? false : { opacity: 0, y: -12 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.5 }}
           >
@@ -147,7 +148,7 @@ const LinksAndRegrets: React.FC<LinksAndRegretsProps> = ({ drawData }) => {
             {displayRows.map((row, idx) => (
               <motion.div
                 key={row.label}
-                initial={{ opacity: 0, x: -14 }}
+                initial={forPDF ? false : { opacity: 0, x: -14 }}
                 animate={{ opacity: 1, x: 0 }}
                 transition={{ delay: 0.1 + idx * 0.09, duration: 0.45 }}
                 className="py-4 flex items-baseline justify-between gap-4 relative"
@@ -177,7 +178,7 @@ const LinksAndRegrets: React.FC<LinksAndRegretsProps> = ({ drawData }) => {
 
           {/* Quiet Footer Line */}
           <motion.p
-            initial={{ opacity: 0, y: 10 }}
+            initial={forPDF ? false : { opacity: 0, y: 10 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 0.45, duration: 0.5 }}
             className="text-xs sm:text-sm text-white/65 leading-relaxed"

@@ -4,7 +4,7 @@ import React, { useCallback, useRef, useState } from "react";
 import { motion } from "framer-motion";
 import { HiShare } from "react-icons/hi";
 import { FaTwitter, FaInstagram, FaCoffee } from "react-icons/fa";
-import { IoRefresh, IoSparkles } from "react-icons/io5";
+import { IoFilmOutline, IoRefresh, IoSparkles } from "react-icons/io5";
 import { ChatData } from "@/types/chat";
 import { StoryCardShell } from "../v6/StoryCardShell";
 import {
@@ -12,11 +12,13 @@ import {
   SummaryPoster,
   SummaryThemeId,
 } from "../v6/SummaryPoster";
+import { VideoExportModal } from "../v6/VideoExportModal";
 import SupportersModal from "../SupportersModal";
 import { BMC_TOKEN } from "@/lib/constants";
 import { BMCSupporterData, BMCSubscriptionData, Supporter } from "@/types/supporters";
 import { sendEvent } from "@/lib/analytics";
 import { exportNodeToPngBlob } from "@/utils/exportPng";
+import { createUnlockedAudioContext } from "@/utils/exportStoryVideo";
 
 interface ThankCardProps {
   drawData: ChatData;
@@ -40,11 +42,23 @@ const ThankCard: React.FC<ThankCardProps> = ({
 }) => {
   const [themeId, setThemeId] = useState<SummaryThemeId>("thermal");
   const [isExporting, setIsExporting] = useState(false);
+  const [showVideoModal, setShowVideoModal] = useState(false);
   const [showSupporters, setShowSupporters] = useState(false);
   const [supporters, setSupporters] = useState<Supporter[]>([]);
   const [loadingSupporters, setLoadingSupporters] = useState(false);
 
   const exportPosterRef = useRef<HTMLDivElement>(null);
+  const unlockedAudioCtxRef = useRef<AudioContext | null>(null);
+
+  const handleOpenVideoModal = useCallback(() => {
+    if (!unlockedAudioCtxRef.current || unlockedAudioCtxRef.current.state === "closed") {
+      unlockedAudioCtxRef.current = createUnlockedAudioContext();
+    } else if (unlockedAudioCtxRef.current.state === "suspended") {
+      unlockedAudioCtxRef.current.resume().catch(() => {});
+    }
+    onPop?.();
+    setShowVideoModal(true);
+  }, [onPop]);
 
   const activeTheme =
     SUMMARY_THEMES.find((t) => t.id === themeId) || SUMMARY_THEMES[0];
@@ -179,7 +193,7 @@ const ThankCard: React.FC<ThankCardProps> = ({
             initial={{ opacity: 0.75, scale: 0.97 }}
             animate={{ opacity: 1, scale: 1 }}
             transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
-            className="w-full max-w-[310px] aspect-[2/3] max-h-[415px] rounded-[22px] shadow-[0_24px_60px_rgba(0,0,0,0.75)] border border-white/15 overflow-hidden"
+            className="w-full max-w-[300px] aspect-[2/3] max-h-[385px] rounded-[22px] shadow-[0_24px_60px_rgba(0,0,0,0.75)] border border-white/15 overflow-hidden"
           >
             <SummaryPoster drawData={drawData} theme={activeTheme} compact />
           </motion.div>
@@ -213,47 +227,65 @@ const ThankCard: React.FC<ThankCardProps> = ({
             })}
           </div>
 
-          {/* Primary Share / Demo CTA */}
+          {/* Primary Share / Video / Demo CTAs */}
           <div className="w-full max-w-[310px] flex flex-col gap-2">
             {isDemo && onUnwrapAnother ? (
-              <div className="flex items-center gap-2">
+              <>
                 <button
                   type="button"
                   onClick={onUnwrapAnother}
-                  className="flex-1 py-3 px-4 rounded-full bg-white text-[#06060a] font-semibold text-xs sm:text-sm flex items-center justify-center gap-1.5 hover:scale-[1.02] active:scale-[0.98] transition-transform shadow-[0_10px_28px_rgba(255,255,255,0.2)] cursor-pointer"
+                  className="w-full py-2.5 px-4 rounded-full bg-white text-[#06060a] font-semibold text-xs sm:text-sm flex items-center justify-center gap-1.5 hover:scale-[1.02] active:scale-[0.98] transition-transform shadow-[0_10px_28px_rgba(255,255,255,0.2)] cursor-pointer"
                 >
                   <IoSparkles size={14} className="text-[#7c4dff]" />
                   Make your own
                 </button>
-                <button
-                  type="button"
-                  onClick={handleSharePNG}
-                  disabled={isExporting}
-                  className="py-3 px-4 rounded-full bg-white/10 hover:bg-white/16 border border-white/15 text-white font-semibold text-xs flex items-center justify-center gap-1.5 transition-colors cursor-pointer disabled:opacity-60"
-                >
-                  <HiShare size={14} />
-                  {isExporting ? "..." : "Share"}
-                </button>
-              </div>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={handleSharePNG}
+                    disabled={isExporting}
+                    className="flex-1 py-2.5 px-3 rounded-full bg-white/10 hover:bg-white/16 border border-white/15 text-white font-semibold text-xs flex items-center justify-center gap-1.5 transition-colors cursor-pointer disabled:opacity-60"
+                  >
+                    <HiShare size={13} />
+                    {isExporting ? "..." : "Share card"}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleOpenVideoModal}
+                    className="flex-1 py-2.5 px-3 rounded-full bg-white/10 hover:bg-white/16 border border-white/15 text-white font-semibold text-xs flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+                  >
+                    <IoFilmOutline size={14} className="text-[#b8c4ff]" />
+                    Share video
+                  </button>
+                </div>
+              </>
             ) : (
               <div className="flex items-center gap-2">
                 <button
                   type="button"
                   onClick={handleSharePNG}
                   disabled={isExporting}
-                  className="flex-1 py-3 px-5 rounded-full bg-white text-[#06060a] font-semibold text-sm flex items-center justify-center gap-2 hover:scale-[1.02] active:scale-[0.98] transition-transform shadow-[0_10px_28px_rgba(255,255,255,0.2)] cursor-pointer disabled:opacity-70"
+                  className="flex-1 py-3 px-3.5 rounded-full bg-white text-[#06060a] font-semibold text-xs sm:text-sm flex items-center justify-center gap-1.5 hover:scale-[1.02] active:scale-[0.98] transition-transform shadow-[0_10px_28px_rgba(255,255,255,0.2)] cursor-pointer disabled:opacity-70 whitespace-nowrap"
                 >
                   {isExporting ? (
                     <>
-                      <div className="w-4 h-4 border-2 border-[#06060a] border-t-transparent rounded-full animate-spin" />
-                      Preparing...
+                      <div className="w-3.5 h-3.5 border-2 border-[#06060a] border-t-transparent rounded-full animate-spin" />
+                      Saving...
                     </>
                   ) : (
                     <>
-                      <HiShare size={15} />
-                      Share summary
+                      <HiShare size={14} />
+                      Share card
                     </>
                   )}
+                </button>
+                <button
+                  type="button"
+                  onClick={handleOpenVideoModal}
+                  className="flex-1 py-3 px-3.5 rounded-full bg-white/12 hover:bg-white/18 border border-white/20 text-white font-semibold text-xs sm:text-sm flex items-center justify-center gap-1.5 hover:scale-[1.02] active:scale-[0.98] transition-all cursor-pointer whitespace-nowrap"
+                >
+                  <IoFilmOutline size={15} className="text-[#b8c4ff]" />
+                  Share video
                 </button>
                 {onUnwrapAnother && (
                   <button
@@ -339,6 +371,15 @@ const ThankCard: React.FC<ThankCardProps> = ({
           <SummaryPoster drawData={drawData} theme={activeTheme} />
         </div>
       </div>
+
+      <VideoExportModal
+        isOpen={showVideoModal}
+        onClose={() => setShowVideoModal(false)}
+        drawData={drawData}
+        theme={activeTheme}
+        unlockedAudioCtx={unlockedAudioCtxRef.current}
+        onNotify={onNotify}
+      />
 
       <SupportersModal
         isOpen={showSupporters}

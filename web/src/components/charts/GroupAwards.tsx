@@ -7,17 +7,18 @@ import { StoryCardShell } from "../v6/StoryCardShell";
 
 interface GroupAwardsProps {
   drawData: ChatData;
+  forPDF?: boolean;
 }
 
 /**
  * Group Chat Superlatives — dedicated cast awards poster shown for group chats
  * (filling the Bond Status slot for multi-person groups).
  */
-const GroupAwards: React.FC<GroupAwardsProps> = ({ drawData }) => {
+const GroupAwards: React.FC<GroupAwardsProps> = ({ drawData, forPDF = false }) => {
   const awards = (drawData.group_awards || []).slice(0, 5);
 
   return (
-    <StoryCardShell bgColor="#08080f">
+    <StoryCardShell bgColor="#08080f" forPDF={forPDF}>
       {/* Studio Ultraviolet Spotlight */}
       <div
         aria-hidden="true"
@@ -32,7 +33,7 @@ const GroupAwards: React.FC<GroupAwardsProps> = ({ drawData }) => {
         <div className="w-full flex-1 max-h-[530px] flex flex-col justify-between">
           {/* Header with Floating 3D Chrome Star */}
           <motion.div
-            initial={{ opacity: 0, y: -12 }}
+            initial={forPDF ? false : { opacity: 0, y: -12 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.5 }}
             className="flex items-center justify-between gap-3"
@@ -52,7 +53,9 @@ const GroupAwards: React.FC<GroupAwardsProps> = ({ drawData }) => {
               alt="3D chrome award star"
               loading="eager"
               decoding="sync"
-              className="w-16 h-16 object-contain flex-shrink-0 animate-chrome-float"
+              className={`w-16 h-16 object-contain flex-shrink-0 ${
+                forPDF ? "" : "animate-chrome-float"
+              }`}
             />
           </motion.div>
 
@@ -61,7 +64,7 @@ const GroupAwards: React.FC<GroupAwardsProps> = ({ drawData }) => {
             {awards.map((award, idx) => (
               <motion.div
                 key={award.role}
-                initial={{ opacity: 0, x: -14 }}
+                initial={forPDF ? false : { opacity: 0, x: -14 }}
                 animate={{ opacity: 1, x: 0 }}
                 transition={{ delay: 0.1 + idx * 0.08, duration: 0.45 }}
                 className="py-3.5 flex items-center justify-between gap-3 relative"
